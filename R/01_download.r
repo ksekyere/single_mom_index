@@ -89,6 +89,60 @@ if (!file.exists(fmr_file)) {
   )
 }
 
+# ---- Housing: HUD Small Area Fair Market Rents, FY2022 ----------------------
+# Fair Market Rents by ZIP code inside metro areas. Used to give each metro county its own
+# rent instead of one rent for the whole metro area (see utils_housing.R).
+safmr_file <- file.path(raw_dir, "hud_safmr_fy2022.xlsx")
+if (!file.exists(safmr_file)) {
+  tryCatch(
+    download_file_once(
+      url      = "https://www.huduser.gov/portal/datasets/fmr/fmr2022/fy2022_safmrs_revised.xlsx",
+      filename = "hud_safmr_fy2022.xlsx"
+    ),
+    error = function(e) {
+      if (file.exists(safmr_file)) file.remove(safmr_file)
+      message("Could not download the HUD Small Area Fair Market Rent file (", conditionMessage(e), ").\n",
+              "Download the FY2022 Small Area FMR Excel file in a browser from ",
+              "https://www.huduser.gov/portal/datasets/fmr.html and save it as ", safmr_file)
+    }
+  )
+}
+
+# ZIP code tabulation areas (ZCTAs) to counties: Census 2020 relationship file. A ZCTA can
+# cross county lines; the file gives the land area of each ZCTA-county piece.
+zcta_county_file <- file.path(raw_dir, "census_zcta520_county20_rel.txt")
+if (!file.exists(zcta_county_file)) {
+  tryCatch(
+    download_file_once(
+      url      = "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt",
+      filename = "census_zcta520_county20_rel.txt"
+    ),
+    error = function(e) {
+      if (file.exists(zcta_county_file)) file.remove(zcta_county_file)
+      message("Could not download the Census ZCTA-county relationship file (", conditionMessage(e), ").\n",
+              "Download tab20_zcta520_county20_natl.txt from ",
+              "https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html ",
+              "and save it as ", zcta_county_file)
+    }
+  )
+}
+
+# Single-mother renter households by ZCTA (ACS 2018–2022), to weight ZIP rents within each
+# county toward where single mothers who rent live. All renter households are kept as a
+# fallback for counties whose ZCTAs show no single-mother renters.
+acs_zcta_file <- file.path(raw_dir, "acs5_2022_renters_zcta_single_mom.rds")
+if (!file.exists(acs_zcta_file)) {
+  acs_zcta <- get_acs(
+    geography = "zcta",
+    variables = c(renter_households        = "B25003_003",   # all renter households
+                  renter_single_mom_kids   = "B25115_025"),  # renter, female householder, own children under 18
+    year      = 2022,
+    survey    = "acs5",
+    output    = "wide"
+  )
+  saveRDS(acs_zcta, acs_zcta_file)
+}
+
 # ---- Housing: ACS 2018–2022 rents and tenure of single-mother households ----
 housing_vars <- c(
   median_rent_all        = "B25064_001",   # median gross rent, all renter units

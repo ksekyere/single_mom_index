@@ -12,13 +12,15 @@ library(dplyr)
 library(stringr)
 
 build_ct_crosswalk <- function(towns_2021, towns_2022) {
+  # "00000" means "county subdivisions not defined"; drop it before joining, since it repeats
   old <- towns_2021 |>
-    transmute(cousub = str_sub(GEOID, 6, 10), old_county = str_sub(GEOID, 1, 5))
+    transmute(cousub = str_sub(GEOID, 6, 10), old_county = str_sub(GEOID, 1, 5)) |>
+    filter(cousub != "00000")
   new <- towns_2022 |>
     transmute(cousub = str_sub(GEOID, 6, 10), region = str_sub(GEOID, 1, 5),
-              town = NAME, pop = popE)
-  inner_join(new, old, by = "cousub") |>
-    filter(cousub != "00000", !is.na(pop))          # "county subdivisions not defined"
+              town = NAME, pop = popE) |>
+    filter(cousub != "00000", !is.na(pop))
+  inner_join(new, old, by = "cousub", relationship = "one-to-one")
 }
 
 remap_ct_to_regions <- function(df, xwalk) {

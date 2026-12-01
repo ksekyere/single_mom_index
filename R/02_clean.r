@@ -75,6 +75,17 @@ saveRDS(acs, file.path(proc_dir, "acs5_2022_single_mom_county.rds"))
 fmr <- clean_hud_fmr(file.path(raw_dir, "hud_fmr_fy2022.xlsx"), ct_xwalk = ct_xwalk)
 saveRDS(fmr, file.path(proc_dir, "fmr_fy2022.rds"))
 
+# HUD Small Area Fair Market Rents: ZIP-code rents averaged to counties, weighted by single-mother renters
+safmr_zip <- clean_hud_safmr(file.path(raw_dir, "hud_safmr_fy2022.xlsx"))
+safmr <- county_safmr(
+  safmr_zip,
+  rel_path     = file.path(raw_dir, "census_zcta520_county20_rel.txt"),
+  zcta_renters = readRDS(file.path(raw_dir, "acs5_2022_renters_zcta_single_mom.rds")),
+  area_codes   = hud_area_codes(file.path(raw_dir, "hud_fmr_fy2022.xlsx")),
+  ct_xwalk     = ct_xwalk
+)
+saveRDS(safmr, file.path(proc_dir, "safmr_fy2022_county.rds"))
+
 # ACS rents and tenure
 acs_housing <- readRDS(file.path(raw_dir, "acs5_2022_housing_county.rds")) |>
   select(-NAME)
@@ -106,4 +117,6 @@ saveRDS(minwage, file.path(proc_dir, "minwage_2022.rds"))
 
 message("Cleaned: ", nrow(childcare), " childcare counties, ",
         nrow(acs), " ACS counties, ", nrow(fmr), " Fair Market Rent counties (",
-        sum(fmr$fmr_rows > 1), " combined from New England towns), ", nrow(minwage), " states")
+        sum(fmr$fmr_rows > 1), " combined from New England towns), ",
+        nrow(safmr_zip), " Small Area FMR ZIP codes covering ", sum(safmr$safmr_coverage >= 0.9, na.rm = TRUE),
+        " counties, ", nrow(minwage), " states")

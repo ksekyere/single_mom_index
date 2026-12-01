@@ -28,13 +28,26 @@ All measures are calculated for each US county for 2022.
 |---|---|---|
 | Rent burden | `rent_share_fmr2` | Annual HUD Fair Market Rent for a 2-bedroom unit as a share of median income for single-mother families with children under 18. |
 | Rent burden category | `rent_burden_fmr2` | HUD's thresholds: not burdened (30% of income or less), burdened (30–50%), severe (over 50%). |
-| Housing wage | `housing_wage_2br` | Hourly wage needed for 2-bedroom Fair Market Rent to take no more than 30% of full-time, full-year earnings (the National Low Income Housing Coalition's definition). |
+| Housing wage | `housing_wage_2br` | Hourly wage needed for 2-bedroom Fair Market Rent to take no more than 30% of full-time, full-year earnings (the definition used in the National Low Income Housing Coalition's annual [*Out of Reach*](https://nlihc.org/oor/about) report). |
 | Housing wage vs. minimum wage | `housing_wage_to_minwage` | Housing wage divided by the state's effective minimum wage. |
 | Minimum-wage hours for rent | `hours_minwage_rent` | Hours of work per week at the effective minimum wage needed to pay 2-bedroom Fair Market Rent. |
 | Rent burden, ACS rents | `rent_share_acs2` | Same as rent burden, using the ACS median gross rent for 2-bedroom units (what current renters pay) instead of Fair Market Rent. A cross-check. |
 | Childcare plus rent | `childcare_rent_share` | Infant center care plus 2-bedroom Fair Market Rent, as a share of single-mother median income. Above `1.0` means the two together cost more than the typical single mother earns. |
 | Income left after childcare and rent | `income_left_after_childcare_rent` | Single-mother median income minus both costs, in dollars a year. Negative means a shortfall. |
 | Renter share | `renter_share_single_mom` | Share of female-householder households with own children under 18 that rent their home. |
+
+#### Small Area Fair Market Rents
+
+HUD sets one Fair Market Rent for a whole metro area, so every county in a metro area gets the same rent. HUD's Small Area Fair Market Rents are set by ZIP code inside metro areas. The index averages them to each county, weighted by where the county's single-mother renter households live, and calculates the rent measures a second time with that rent:
+
+| Measure | Column | Definition |
+|---|---|---|
+| 2-bedroom rent, Small Area | `rent_2br_safmr` | The county's Small Area rent where at least 90% of its single-mother renter households live in ZIP codes that have one (metro counties); otherwise its county Fair Market Rent (rural counties). |
+| Source of that rent | `rent_source_safmr` | `Small Area FMR` or `county FMR`. |
+| Change from county FMR | `rent_change_safmr` | `rent_2br_safmr` divided by the county 2-bedroom Fair Market Rent, minus 1. |
+| Rent burden, housing wage, childcare plus rent | `rent_share_safmr2`, `housing_wage_safmr2`, `childcare_rent_share_safmr2` and the other `_safmr2` columns | The measures above, recalculated with `rent_2br_safmr`. |
+
+How a county's Small Area rent is built: a county only uses the Small Area rents HUD set for its own Fair Market Rent area (matched by HUD area code), so non-metro counties keep their county Fair Market Rent. Each ZIP code tabulation area (ZCTA) is split among the counties it crosses by land area, its single-mother renter households (ACS table B25115: renter-occupied, female householder, own children under 18) are split the same way, and the county's rent is the average of its ZIP-code rents weighted by those households. Single mothers who rent face different budgets from renters overall, so the weights follow where they live. Where a county's ZCTAs show no single-mother renters (ACS counts at this level are small and often zero), all renter households (table B25003) are used instead; `safmr_weight` records which. `safmr_coverage` is the share of that weight in ZCTAs that have a Small Area rent, and `safmr_zctas` the number of those ZCTAs. The county Fair Market Rent measures stay the main ones, matching the standard source (the National Low Income Housing Coalition's [*Out of Reach*](https://nlihc.org/oor/about)); the Small Area versions sit beside them as a check. In the state summary, the Small Area rents move rent burden by less than one percentage point in 43 of 52 places (the states, DC and Puerto Rico) and leave the ranking of states largely unchanged. The exception is the District of Columbia, where rent burden falls from 53% to 43% because single mothers there rent mostly in lower-cost neighborhoods: a sign of where they can afford to live, not that rent there is affordable.
 
 The 2-bedroom unit is the standard size for a parent with one or two children under HUD's occupancy guidelines, and the size most affordability studies use. Fair Market Rents for every unit size (`fmr_0` to `fmr_4`, studio to 4 bedrooms) are kept in the output for other comparisons.
 
@@ -68,8 +81,12 @@ Summaries and maps should treat `low` counties with caution (for example, hatch 
 | Median family income by family type (B19126) | American Community Survey | 2018–2022 5-year | County |
 | County boundaries | US Census Bureau cartographic boundary files, via tidycensus | 2022 | County |
 | Fair Market Rents | US Department of Housing and Urban Development, [FY2022 Fair Market Rents](https://www.huduser.gov/portal/datasets/fmr.html), county-level file (revised April 2022) | FY2022 (October 2021 to September 2022) | County; towns in New England |
+| Small Area Fair Market Rents | HUD, [FY2022 Small Area Fair Market Rents](https://www.huduser.gov/portal/datasets/fmr.html) | FY2022 | ZIP code, metro areas only |
+| ZCTA-to-county relationship | US Census Bureau, [2020 relationship files](https://www.census.gov/geographies/reference-files/time-series/geo/relationship-files.html) | 2020 | ZCTA and county |
+| Single-mother renter households (B25115) and all renter households (B25003) | American Community Survey | 2018–2022 5-year | ZCTA |
 | Median gross rent by bedrooms (B25031, B25064) | American Community Survey | 2018–2022 5-year | County |
 | Tenure by household type (B25115) | American Community Survey | 2018–2022 5-year | County |
+| Housing wage definition | National Low Income Housing Coalition, [*Out of Reach*](https://nlihc.org/oor/about) (annual), which calculates the housing wage from the same HUD Fair Market Rents | Annual | State, metro area and county |
 | State minimum wage | US Department of Labor, via [FRED](https://fred.stlouisfed.org/series/STTMINWGFG) (series `STTMINWG` + state code) | 2022 | State |
 
 The 2022 study year lines up the most recent childcare price data with the 2018–2022 ACS 5-year estimates. ACS income figures are in 2022 inflation-adjusted dollars.
@@ -109,7 +126,7 @@ single_mom_index/
 │   ├── 01_download.R        # downloads raw data (skips anything already saved)
 │   ├── 02_clean.R           # cleans names, builds join keys, saves tidy tables
 │   ├── utils_ndcp_names.R   # helper: renames childcare price variables
-│   ├── utils_housing.R      # helpers: cleans HUD Fair Market Rents, calculates housing measures
+│   ├── utils_housing.R      # helpers: cleans HUD Fair Market Rents and Small Area rents, calculates housing measures
 │   ├── utils_connecticut.R  # helpers: links Connecticut's old counties to its 2022 planning regions
 │   └── 03_build_index.R     # joins sources, calculates measures, saves outputs
 ├── data/
@@ -181,6 +198,7 @@ Each download is saved to `data/raw/` and skipped on later runs. Delete a file t
 | `output/index_county_2022.gpkg` | The county table with boundaries, ready to open in QGIS or other GIS software |
 | `data/processed/ndcp_name_map.csv` | Original and cleaned names of every childcare price variable |
 | `data/processed/fmr_fy2022.rds` | Fair Market Rents, one row per county (`fmr_rows` above 1 marks New England towns combined) |
+| `data/processed/safmr_fy2022_county.rds` | Small Area Fair Market Rents averaged to counties, with `safmr_coverage` |
 
 ---
 
@@ -191,18 +209,19 @@ Each download is saved to `data/raw/` and skipped on later runs. Delete a file t
 - **Childcare price coverage.** Some counties have no childcare price data, and some state-reported prices are estimated. See the NDCP technical guide for how prices were collected and imputed.
 - **Childcare prices are medians.** The burden measures describe a typical price against a typical income. Many families pay less through relatives, subsidies or informal care.
 - **Fair Market Rents are not what families pay.** They are HUD's estimate of the 40th percentile gross rent for a standard-quality unit that a mover would find, used to set housing voucher payments. Current tenants may pay less, and many single mothers live with relatives or share housing. `rent_share_acs2` (median rent current renters pay) is included as a check.
-- **Fair Market Rents cover metro areas, not single counties.** All counties in a metropolitan area share one Fair Market Rent, so differences within a metro area are not visible. HUD's Small Area Fair Market Rents (by ZIP code) could show them in a later version.
+- **Fair Market Rents cover metro areas, not single counties.** All counties in a metropolitan area share one Fair Market Rent. The `_safmr2` measures use HUD's Small Area Fair Market Rents to give each metro county its own rent, but differences within a county still average out.
+- **ZIP codes are not ZCTAs.** Small Area rents are set for ZIP codes and matched to Census ZIP code tabulation areas by their 5-digit code; ZIP codes for PO boxes or single buildings have no ZCTA and drop out. Households in a ZCTA that crosses a county line are split by land area, which assumes they are spread evenly. ACS counts of single-mother renters by ZCTA have wide margins of error, so the weights are approximate. A ZIP code that HUD lists under two areas takes the rent of the county's own area.
 - **New England towns.** In Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island and Vermont, HUD sets Fair Market Rents for towns. They are combined into a county value, weighted by each town's 2017 population.
 - **Income and rent cover different households.** ACS rents describe all renters in a county, not only single mothers; the income is for single-mother families with children under 18.
 - **Minimum wage is state-level.** City and county minimum wages (often higher) are not yet included.
-- **Download blocks.** Government sites occasionally block scripted downloads. If `01_download.R` fails on the childcare file, download it in a browser from the DOL page linked above and save it as `data/raw/ndcp_2008_2022.xlsx`; the script will use your copy. The same applies to the HUD file: save `FY22_FMRs_revised.xlsx` as `data/raw/hud_fmr_fy2022.xlsx`.
+- **Download blocks.** Government sites occasionally block scripted downloads. If `01_download.R` fails on the childcare file, download it in a browser from the DOL page linked above and save it as `data/raw/ndcp_2008_2022.xlsx`; the script will use your copy. The same applies to the HUD file: save `FY22_FMRs_revised.xlsx` as `data/raw/hud_fmr_fy2022.xlsx`, and the FY2022 Small Area file as `data/raw/hud_safmr_fy2022.xlsx`.
 
 ---
 
 ## Roadmap
 
 - ~~Housing: HUD Fair Market Rents as a share of single-mother income~~ (added)
-- Housing: Small Area Fair Market Rents
+- ~~Housing: Small Area Fair Market Rents~~ (added as a check beside the county measures)
 - Cost of living: Self-Sufficiency Standard or living wage estimates
 - State policy: paid family leave, state EITC and child tax credits, Medicaid expansion
 - Local minimum wages

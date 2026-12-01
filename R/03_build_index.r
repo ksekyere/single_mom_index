@@ -10,6 +10,8 @@
 #   rent_share_fmr2        HUD 2-bedroom Fair Market Rent as a share of single-mother median income
 #   housing_wage_2br       hourly wage needed to afford that rent at 30% of income
 #   childcare_rent_share   infant center care plus 2-bedroom rent as a share of income
+#   *_safmr2               the same rent measures using HUD Small Area Fair Market Rents
+#                          (ZIP-code rents averaged to each metro county; county FMR elsewhere)
 #   (rent and tenure measures are calculated in utils_housing.R)
 # Margins of error are carried through wherever the inputs have them (ACS values only;
 # NDCP prices are medians without published margins of error).
@@ -30,6 +32,7 @@ acs       <- readRDS(file.path(proc_dir, "acs5_2022_single_mom_county.rds"))
 childcare <- readRDS(file.path(proc_dir, "childcare_2022.rds"))
 minwage   <- readRDS(file.path(proc_dir, "minwage_2022.rds"))
 fmr       <- readRDS(file.path(proc_dir, "fmr_fy2022.rds"))
+safmr     <- readRDS(file.path(proc_dir, "safmr_fy2022_county.rds"))
 acs_housing <- readRDS(file.path(proc_dir, "acs5_2022_housing_county.rds"))
 
 weeks_per_year <- 52
@@ -54,6 +57,7 @@ index_base <- acs |>
   left_join(select(childcare, GEOID, starts_with("price_")), by = "GEOID") |>
   left_join(select(minwage, state, effective_minwage, no_state_minimum), by = "state") |>
   left_join(select(fmr, GEOID, fmr_0:fmr_4, fmr_area, fmr_rows), by = "GEOID") |>
+  left_join(select(safmr, GEOID, safmr_0:safmr_4, safmr_zctas, safmr_coverage), by = "GEOID") |>
   left_join(acs_housing, by = "GEOID")
 
 # Join checks: how many counties found a match in each source?
@@ -64,7 +68,8 @@ join_report <- index_base |>
     missing_childcare = sum(is.na(price_center_infant)),
     missing_minwage   = sum(is.na(effective_minwage)),
     missing_fmr       = sum(is.na(fmr_2)),
-    missing_acs_rent  = sum(is.na(median_rent_2brE))
+    missing_acs_rent  = sum(is.na(median_rent_2brE)),
+    with_small_area   = sum(safmr_coverage >= 0.9, na.rm = TRUE)
   )
 print(join_report)
 
@@ -170,6 +175,27 @@ reliable |>
   select(county_label, childcare_rent_share, annual_center_infant, annual_rent_fmr2, income) |>
   print()
 
+cat("\nSmall Area Fair Market Rents vs county Fair Market Rents (2 bedrooms):\n")
+reliable |>
+  group_by(rent_source_safmr) |>
+  summarise(
+    counties                   = n(),
+    median_change              = median(rent_change_safmr, na.rm = TRUE),
+    share_up_10pc_or_more      = mean(rent_change_safmr >= 0.10, na.rm = TRUE),
+    share_down_10pc_or_more    = mean(rent_change_safmr <= -0.10, na.rm = TRUE),
+    median_rent_share_fmr2     = median(rent_share_fmr2, na.rm = TRUE),
+    median_rent_share_safmr2   = median(rent_share_safmr2, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  print(width = Inf)
+
+cat("\nLargest changes from using Small Area rents:\n")
+reliable |>
+  filter(rent_source_safmr == "Small Area FMR") |>
+  slice_max(abs(rent_change_safmr), n = 10) |>
+  select(county_label, fmr_area, fmr_2, rent_2br_safmr, rent_change_safmr) |>
+  print(width = Inf)
+
 # State summary, weighting each county by its number of single-mother families
 state_summary <- index |>
   st_drop_geometry() |>
@@ -184,6 +210,10 @@ state_summary <- index |>
     rent_share_fmr2            = weighted.mean(rent_share_fmr2, single_mom_kids_under_18E, na.rm = TRUE),
     childcare_rent_share       = weighted.mean(childcare_rent_share, single_mom_kids_under_18E, na.rm = TRUE),
     housing_wage_2br           = weighted.mean(housing_wage_2br, single_mom_kids_under_18E, na.rm = TRUE),
+    rent_share_safmr2          = weighted.mean(rent_share_safmr2, single_mom_kids_under_18E, na.rm = TRUE),
+    childcare_rent_share_safmr2 = weighted.mean(childcare_rent_share_safmr2, single_mom_kids_under_18E, na.rm = TRUE),
+    housing_wage_safmr2        = weighted.mean(housing_wage_safmr2, single_mom_kids_under_18E, na.rm = TRUE),
+    share_counties_small_area  = mean(rent_source_safmr == "Small Area FMR"),
     renter_share_single_mom    = sum(renter_single_mom_kidsE, na.rm = TRUE) /
                                  sum(single_mom_households_kidsE, na.rm = TRUE),
     effective_minwage          = first(effective_minwage),
