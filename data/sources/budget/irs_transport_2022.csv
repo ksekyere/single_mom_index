@@ -1,0 +1,28 @@
+area,region,cbsa_codes,operating_one_car_monthly
+Northeast Region,Northeast,,315
+Boston,Northeast,14460,304
+New York,Northeast,35620,406
+Philadelphia,Northeast,37980,321
+Midwest Region,Midwest,,240
+Chicago,Midwest,16980,267
+Cleveland,Midwest,17410,240
+Detroit,Midwest,19820,349
+Minneapolis-St. Paul,Midwest,33460,237
+St. Louis,Midwest,41180,263
+South Region,South,,267
+Atlanta,South,12060,320
+Baltimore,South,12580,307
+Dallas-Ft. Worth,South,19100,320
+Houston,South,26420,345
+Miami,South,33100,404
+Tampa,South,45300,316
+"Washington, D.C.",South,47900,319
+West Region,West,,285
+Anchorage,West,11260,231
+Denver,West,19740,294
+Honolulu,West,46520,270
+Los Angeles,West,31080;40140,375
+Phoenix,West,38060,301
+San Diego,West,41740,340
+San Francisco,West,41860,319
+Seattle,West,42660,284
