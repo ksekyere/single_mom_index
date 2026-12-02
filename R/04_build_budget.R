@@ -224,6 +224,79 @@ budget <- budget |>
   left_join(by_type, by = "GEOID") |>
   left_join(select(blend_base, GEOID, childcare_under_6, childcare_6_17, school_age_imputed), by = "GEOID")
 
+# ---- Wage needed to cover the budget ----------------------------------------------------------
+# The hourly wage, at full-time, full-year work (2,080 hours), at which a single mother's
+# earnings after taxes and credits cover each family type's budget. Health care is recalculated
+# at those earnings, since Medicaid and tax credits fall away as income rises. Because of those
+# cliffs, more income can leave a family worse off for a stretch, so the wage needed is the
+# lowest wage from which every higher wage also covers the budget.
+#
+# Taxes and health care depend on the state and family type, not the county, so they are
+# calculated once on a grid of earnings ($1,000 steps up to $200,000) and interpolated between
+# steps. Child care expenses for the tax credit are entered at the 2022 limits ($3,000 for one
+# child, $6,000 for two), which nearly every county's childcare costs exceed.
+earn_grid  <- seq(1000, 200000, by = 1000)
+hours_year <- 2080
+type_tax <- FAMILY_TYPES |>
+  distinct(family_type, kids_under_6, kids_6_17, tax_age1, tax_age2) |>
+  mutate(depx = kids_under_6 + kids_6_17, age1 = tax_age1, age2 = tax_age2,
+         childcare = if_else(depx > 1, 6000, 3000))
+wage_states <- setdiff(sort(unique(budget$state)), "PR")
+
+tax_grid <- tidyr::expand_grid(state = wage_states, select(type_tax, depx, age1, age2, childcare),
+                               pwages = earn_grid) |>
+  taxsim_family(file.path(proc_dir, "taxsim_wage_grid_2022.rds")) |>
+  left_join(select(type_tax, family_type, depx, age1, age2), by = c("depx", "age1", "age2")) |>
+  select(state, family_type, earnings = pwages, net_taxes)
+
+health_grid <- medicaid |>
+  filter(state %in% wage_states) |>
+  left_join(benchmark, by = "state") |>
+  tidyr::expand_grid(income = earn_grid) |>
+  cross_join(FAMILY_TYPES) |>
+  health_family(oop) |>
+  group_by(state, family_type, earnings = income) |>
+  summarise(health = sum(health_standard * case_weight), .groups = "drop")
+
+# For each county and family type: what earnings leave after taxes and health care, minus the
+# rest of the budget
+wage_needed <- families |>
+  transmute(GEOID, state, family_type, weight,
+            other_costs = annual_rent_fmr2 + childcare + food + transport_annual + other) |>
+  filter(!is.na(other_costs)) |>
+  inner_join(tax_grid, by = c("state", "family_type"), relationship = "many-to-many") |>
+  inner_join(health_grid, by = c("state", "family_type", "earnings")) |>
+  mutate(surplus = earnings - net_taxes - health - other_costs) |>
+  arrange(GEOID, family_type, earnings) |>
+  group_by(GEOID, family_type, weight) |>
+  mutate(covered_from_here = rev(cumall(rev(surplus >= 0)))) |>
+  summarise(
+    i_first = suppressWarnings(min(which(covered_from_here))),
+    earnings_needed = if (is.finite(i_first)) {
+      if (i_first == 1) earnings[1] else {
+        # straight line between the last step that falls short and the first that covers
+        e0 <- earnings[i_first - 1]; s0 <- surplus[i_first - 1]; s1 <- surplus[i_first]
+        e0 + (0 - s0) / (s1 - s0) * (earnings[i_first] - e0)
+      }
+    } else NA_real_,
+    .groups = "drop"
+  ) |>
+  mutate(wage_needed = earnings_needed / hours_year) |>
+  select(-i_first)
+message(sum(is.na(wage_needed$wage_needed)), " county-family types need more than $200,000 a year")
+
+wage_blended <- wage_needed |>
+  group_by(GEOID) |>
+  summarise(wage_needed_blended = sum(weight * wage_needed), .groups = "drop")
+
+budget <- budget |>
+  left_join(wage_blended, by = "GEOID") |>
+  left_join(tidyr::pivot_wider(select(wage_needed, GEOID, family_type, wage_needed),
+                               names_from = family_type, values_from = wage_needed,
+                               names_prefix = "wage_needed_"), by = "GEOID") |>
+  left_join(select(index, GEOID, effective_minwage), by = "GEOID") |>
+  mutate(wage_needed_to_minwage = wage_needed_blended / effective_minwage)
+
 # ---- Quick look -------------------------------------------------------------------------------
 reliable <- budget |> filter(reliability != "low")
 
@@ -262,7 +335,8 @@ cat("\nBlended budget across family types (median across counties):\n")
 reliable |>
   summarise(across(c(budget_blended, income_after_tax_blended, budget_share_blended,
                      share_families_short_blended, childcare_blended, health_blended_standard,
-                     health_share_blended), \(x) median(x, na.rm = TRUE))) |>
+                     health_share_blended, wage_needed_blended, wage_needed_to_minwage),
+                   \(x) median(x, na.rm = TRUE))) |>
   print(width = Inf)
 
 cat("\nMother's coverage under standard 2022 rules:\n")
@@ -282,7 +356,9 @@ state_budget <- reliable |>
     share_families_short   = weighted.mean(!covers_basic_needs, single_mom_kids_under_18E, na.rm = TRUE),
     across(c(budget_blended, budget_blended_expired, income_after_tax_blended, budget_share_blended,
              childcare_blended, health_blended_sticker, health_blended_credits, health_blended_standard,
-             health_blended_expired, health_share_blended),
+             health_blended_expired, health_share_blended, wage_needed_blended,
+             wage_needed_under_6_only, wage_needed_under_6_and_6_17, wage_needed_6_17_only,
+             wage_needed_to_minwage),
            \(x) weighted.mean(x, single_mom_kids_under_18E, na.rm = TRUE)),
     share_families_short_blended = weighted.mean(share_families_short_blended, single_mom_kids_under_18E,
                                                  na.rm = TRUE),

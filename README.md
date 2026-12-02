@@ -114,6 +114,10 @@ Rent (2-bedroom), transportation and other necessities are priced as in the infa
 
 **Limits.** All three types are compared with the same median income, because the ACS does not publish single-mother income by the ages of the children. Families with more children than the minimum for their type face higher costs, so the blended budget is more likely to understate than overstate what single mothers need. School-age childcare prices are the least consistent input: states define "full-time" school-age care differently in the childcare price survey.
 
+### Wage needed to cover the budget
+
+`wage_needed_blended` is the hourly wage, at full-time, full-year work (2,080 hours), at which a single mother's earnings after taxes and credits cover the blended budget, averaged across family types with the county's weights (`wage_needed_<type>` for each type). Health care is recalculated at those earnings, because Medicaid, CHIP and tax credits fall away as income rises; where that makes a raise leave the family worse off for a stretch, the wage needed is the lowest wage from which every higher wage also covers the budget. Taxes (NBER TAXSIM) and health care are calculated for each state and family type on a grid of earnings in $1,000 steps up to $200,000 and interpolated between steps; child care expenses for the tax credit are entered at the 2022 limits ($3,000 for one child, $6,000 for two), which nearly every county's childcare costs exceed. `wage_needed_to_minwage` divides the wage by the effective minimum wage. Unlike the budget comparisons above, the wage does not depend on the county's median income, so it is available for low-reliability counties too.
+
 ### Reliability
 
 Many counties have few single-mother families, so their estimates are noisy. Each county gets a `reliability` flag based on the coefficient of variation (CV = (MOE ÷ 1.645) ÷ estimate) of the income and poverty estimates. Dividing the 90% margin of error by 1.645 gives the standard error; dividing by the estimate makes it relative to the estimate's size.
@@ -297,7 +301,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - **The budgets assume one way of living.** Renting a 2-bedroom home, paying for center care, owning one car and buying her own health coverage if she has no Medicaid. Families with more children than the blended budget assumes, relatives' help, employer coverage or no car face different costs.
 - **Budget items come from different geographies.** Rent and child care are county figures; food prices are metro-area or state figures; transportation uses metro-area or regional standards; health premiums and out-of-pocket costs are state and national averages. Puerto Rico has no food price level, IRS standard or marketplace, so its budget is blank.
 - **Health care at the median.** Coverage depends on income, so the scenarios describe the typical single mother in each county. A county can show no coverage gap while its poorer mothers fall into it. Some states have their own premium age curves or community rating (New York and Vermont), and New York and Minnesota run Basic Health Programs with lower premiums than the marketplace; the budget uses the federal default age curve and marketplace rules everywhere. The coverage-gap cost is the full premium she would need to pay to be insured; many mothers in the gap go uninsured instead.
-- **Taxes are on the median income, not on the income the budget needs.** The budget compares what basic needs cost with what the typical single mother has after taxes and credits; it does not calculate the pre-tax wage that would cover the budget.
+- **One earner, full-time all year.** The wage needed assumes the mother works 2,080 hours a year and has no other income, such as child support or SNAP, which the budget does not count either.
 - **Minimum wage is state-level.** City and county minimum wages (often higher) are not yet included.
 - **Download blocks.** Government sites occasionally block scripted downloads. If `01_download.R` fails on the childcare file, download it in a browser from the DOL page linked above and save it as `data/raw/ndcp_2008_2022.xlsx`; the script will use your copy. The same applies to the HUD file: save `FY22_FMRs_revised.xlsx` as `data/raw/hud_fmr_fy2022.xlsx`, and the FY2022 Small Area file as `data/raw/hud_safmr_fy2022.xlsx`.
 
@@ -309,7 +313,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Housing: Small Area Fair Market Rents~~ (added as a check beside the county measures)
 - ~~Cost of living: a basic-needs budget for a single mother and one infant~~ (added, with six health care scenarios)
 - ~~Cost of living: a budget blended across family types for each county~~ (added, weighted by the ACS counts of single-mother families with children under 6 only, 6 to 17 only, and both)
-- Cost of living: the wage needed to cover the budget
+- ~~Cost of living: the wage needed to cover the budget~~ (added)
 - State policy: paid family leave, state EITC and child tax credits (Medicaid expansion and tax credits are now in the budget)
 - Local minimum wages
 - A combined 0 to 100 index score with published weights and a sensitivity analysis
