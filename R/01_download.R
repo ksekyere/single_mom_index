@@ -198,4 +198,51 @@ if (!file.exists(minwage_file)) {
   saveRDS(list(state = state_mw, federal = federal_mw, states = states), minwage_file)
 }
 
+# ---- Basic-needs budget (04_build_budget.R) ----------------------------------
+# Each file is downloaded once. If a site blocks the download, the message says where to get
+# the file by hand and what to name it.
+download_or_explain <- function(url, filename, page) {
+  dest <- file.path(raw_dir, filename)
+  if (file.exists(dest)) return(invisible(dest))
+  tryCatch(download_file_once(url, filename), error = function(e) {
+    if (file.exists(dest)) file.remove(dest)
+    message("Could not download ", filename, " (", conditionMessage(e), ").\n",
+            "Download it in a browser from ", page, " and save it as ", dest)
+  })
+  invisible(dest)
+}
+
+# USDA Low-Cost Food Plan, all months since 2007 (USDA renames the file as months are added;
+# if the link breaks, take the current Low-Cost Excel file from the page below)
+download_or_explain(
+  "https://www.fna.usda.gov/sites/default/files/resource-files/usda-lowcostplan-sept2007-oct2026.xlsx",
+  "usda_lowcost_food_plan.xlsx",
+  "https://www.fna.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports")
+
+# BEA Regional Price Parities: metro areas (MARPP) and states (SARPP)
+download_or_explain("https://apps.bea.gov/regional/zip/MARPP.zip", "bea_marpp.zip",
+                    "https://apps.bea.gov/regional/downloadzip.cfm")
+download_or_explain("https://apps.bea.gov/regional/zip/SARPP.zip", "bea_sarpp.zip",
+                    "https://apps.bea.gov/regional/downloadzip.cfm")
+
+# OMB metro area delineation, July 2023 (the definitions BEA's price parities use)
+download_or_explain(
+  "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx",
+  "omb_list1_2023.xlsx",
+  "https://www.census.gov/geographies/reference-files/time-series/demo/metro-micro/delineation-files.html")
+
+# Medical Expenditure Panel Survey 2022, full-year consolidated file (HC-243, Stata format)
+meps_file <- file.path(raw_dir, "meps_h243.dta")
+if (!file.exists(meps_file)) {
+  zip_dest <- download_or_explain("https://meps.ahrq.gov/mepsweb/data_files/pufs/h243/h243dta.zip",
+                                  "meps_h243_dta.zip",
+                                  "https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-243")
+  if (file.exists(zip_dest)) {
+    inside <- unzip(zip_dest, list = TRUE)$Name
+    dta <- inside[grepl("\\.dta$", inside, ignore.case = TRUE)][1]
+    unzip(zip_dest, files = dta, exdir = raw_dir)
+    file.rename(file.path(raw_dir, dta), meps_file)
+  }
+}
+
 message("Downloads complete: ", paste(list.files(raw_dir), collapse = ", "))

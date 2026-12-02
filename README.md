@@ -53,6 +53,44 @@ The 2-bedroom unit is the standard size for a parent with one or two children un
 
 Columns ending in `_moe` are 90% margins of error. They are calculated for measures built from ACS estimates; childcare prices are published as medians without margins of error.
 
+### Basic-needs budget
+
+`R/04_build_budget.R` prices a basic-needs budget for **a single mother and one infant** in every county in 2022 and compares it with the county's median single-mother income after taxes and credits. It follows the method of the Economic Policy Institute's [Family Budget Calculator](https://www.epi.org/publication/family-budget-calculator-documentation/), but every input is public 2022 data, and health care is worked out under six coverage scenarios instead of assuming no public help.
+
+| Budget item | Column | How it is priced |
+|---|---|---|
+| Rent | `annual_rent_fmr2` | HUD 2-bedroom Fair Market Rent (as in the housing measures) |
+| Child care | `annual_center_infant` | Full-time infant center care (as in the childcare measures) |
+| Food | `food_annual` | USDA Low-Cost Food Plan, June 2022: a woman aged 19–50 plus a 1-year-old (the plan has no younger age), plus 10% for a two-person household, scaled by the local price level for goods (BEA Regional Price Parities: metro area, or the state for counties outside metro areas) |
+| Transportation | `transport_annual` | IRS 2022 standards for one car: national ownership cost ($588 a month) plus the operating cost for the county's metro area if the IRS lists it, otherwise its Census region |
+| Health care | `health_standard` and five other scenarios | Premiums and out-of-pocket costs for the mother (aged 30) and infant; see below |
+| Other necessities | `other_annual` | 32.9% of food plus rent: apparel, personal care, household goods and services, telephone and reading, from the 2022 Consumer Expenditure Survey |
+| Taxes and credits | `net_taxes` | Federal and state income tax and the employee share of payroll tax at the median income, net of the EITC, child tax credit and child care credit (NBER TAXSIM via the `usincometaxes` package). Negative when credits exceed taxes. |
+
+| Measure | Column | Definition |
+|---|---|---|
+| Budget | `budget_standard` | Sum of the budget items, with health care under standard 2022 rules |
+| Income after taxes and credits | `income_after_tax` | Median single-mother income minus `net_taxes` |
+| Budget share | `budget_share` | Budget divided by income after taxes and credits. Above `1.0` means basic needs cost more than the typical single mother has. |
+| Shortfall | `budget_shortfall` | Income after taxes and credits minus the budget, in dollars a year. Negative is a shortfall. |
+| What public coverage saves | `public_coverage_saves` | Health care at sticker price minus health care under standard 2022 rules |
+| Budget without child care | `budget_no_childcare`, `budget_share_no_childcare`, `budget_shortfall_no_childcare` | The same budget and comparisons without infant care, for mothers whose care is free (a relative, for example) or whose children are past childcare age. Income after taxes and credits drops by the child care credit, which no longer applies. |
+
+**Health care scenarios.** Each is priced at the county's median single-mother income:
+
+| Scenario | Column | Assumes |
+|---|---|---|
+| Sticker price | `health_sticker` | No public help: the benchmark silver marketplace plan for mother and infant at full price |
+| Tax credits only | `health_credits` | Marketplace with the 2022 premium tax credit (American Rescue Plan rates), no Medicaid or CHIP |
+| Standard 2022 rules | `health_standard` | Infant on Medicaid or CHIP if under the state's limit; mother on Medicaid if under the state's limit for parents (138% of the poverty line in expansion states), otherwise on the marketplace with a tax credit |
+| Postpartum | `health_postpartum` | As standard, but where the state had 12-month postpartum Medicaid in 2022 the mother keeps it up to the state's pregnancy limit |
+| Continuous coverage | `health_continuous` | As standard, but a mother covered by Medicaid during pregnancy keeps it all year, as under the pandemic continuous-coverage rule that ran until March 2023 |
+| After the larger credits expired | `health_expired` | As standard, but with the tax credit schedule in force from 2026, after the American Rescue Plan rates expired at the end of 2025 ([IRS Rev. Proc. 2025-25](https://www.irs.gov/pub/irs-drop/rp-25-25.pdf)): expected contributions of 2.10% to 9.96% of income and no credit above 400% of the poverty line. Incomes and premiums stay at 2022 levels, so the difference from standard (`expired_credits_cost`) is the policy change alone |
+
+**Which mother the budget describes.** The budget is for a mother with one infant. The income it is compared with is the median for all single-mother families with children under 18, most of whom have older children; mothers of infants are likely to earn less. The version without child care is the fairer comparison for mothers with older children; a budget blended across family types is on the roadmap.
+
+`mother_coverage_standard` records the mother's coverage under standard rules. **Coverage gap** (`coverage_gap_standard`): in a state that had not expanded Medicaid, a mother earning above the state's limit for parents but below the poverty line qualifies for neither Medicaid nor a tax credit; her cost is shown as the full premium she would pay to be insured. Premiums are KFF's 2022 state average benchmark for a 40-year-old, scaled to a 30-year-old and an infant with the federal default age curve; out-of-pocket costs are 2022 averages from the Medical Expenditure Panel Survey for women aged 19–44 and children 0–5 with private or public coverage. The `budget_` columns repeat the budget under each scenario. The reference tables behind these measures are documented in [`data/sources/budget/README.md`](data/sources/budget/README.md).
+
 ### Reliability
 
 Many counties have few single-mother families, so their estimates are noisy. Each county gets a `reliability` flag based on the coefficient of variation (CV = (MOE ÷ 1.645) ÷ estimate) of the income and poverty estimates. Dividing the 90% margin of error by 1.645 gives the standard error; dividing by the estimate makes it relative to the estimate's size.
@@ -87,6 +125,15 @@ Summaries and maps should treat `low` counties with caution (for example, hatch 
 | Median gross rent by bedrooms (B25031, B25064) | American Community Survey | 2018–2022 5-year | County |
 | Tenure by household type (B25115) | American Community Survey | 2018–2022 5-year | County |
 | Housing wage definition | National Low Income Housing Coalition, [*Out of Reach*](https://nlihc.org/oor/about) (annual), which calculates the housing wage from the same HUD Fair Market Rents | Annual | State, metro area and county |
+| Food costs | US Department of Agriculture, [Low-Cost Food Plan](https://www.fna.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports) | June 2022 | National |
+| Price levels (goods) | US Bureau of Economic Analysis, [Regional Price Parities](https://apps.bea.gov/regional/downloadzip.cfm) | 2022 | Metro area and state |
+| Metro area definitions | Office of Management and Budget, [delineation files](https://www.census.gov/geographies/reference-files/time-series/demo/metro-micro/delineation-files.html) | July 2023 | County |
+| Transportation costs | IRS Collection Financial Standards, [local transportation standards](https://www.justice.gov/ust/eo/bapcpa/20220515/bci_data/IRS_Trans_Exp_Stds_SO.htm) | 2022 | Census region and selected metro areas |
+| Medicaid and CHIP limits, Medicaid expansion | [KFF](https://www.kff.org/medicaid/state-indicator/medicaid-income-eligibility-limits-for-parents/) and [MACPAC](https://www.macpac.gov/wp-content/uploads/2022/12/EXHIBIT-35.-Medicaid-and-CHIP-Income-Eligibility-Levels-Children-and-Pregnant-Women.pdf) | 2022 | State |
+| Marketplace benchmark premiums | [KFF](https://www.kff.org/affordable-care-act/state-indicator/marketplace-average-benchmark-premiums/) | 2022 | State |
+| Out-of-pocket health spending | Agency for Healthcare Research and Quality, [Medical Expenditure Panel Survey](https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-243) (HC-243) | 2022 | National |
+| Other necessities | Bureau of Labor Statistics, [Consumer Expenditure Survey](https://www.bls.gov/cex/tables/calendar-year/mean-item-share-average-standard-error/cu-income-quintiles-before-taxes-2022.pdf) | 2022 | National |
+| Taxes and credits | National Bureau of Economic Research, [TAXSIM](https://taxsim.nber.org/), via [`usincometaxes`](https://cran.r-project.org/package=usincometaxes) | Tax year 2022 | State |
 | State minimum wage | US Department of Labor, via [FRED](https://fred.stlouisfed.org/series/STTMINWGFG) (series `STTMINWG` + state code) | 2022 | State |
 
 The 2022 study year lines up the most recent childcare price data with the 2018–2022 ACS 5-year estimates. ACS income figures are in 2022 inflation-adjusted dollars.
@@ -128,17 +175,22 @@ single_mom_index/
 │   ├── utils_ndcp_names.R   # helper: renames childcare price variables
 │   ├── utils_housing.R      # helpers: cleans HUD Fair Market Rents and Small Area rents, calculates housing measures
 │   ├── utils_connecticut.R  # helpers: links Connecticut's old counties to its 2022 planning regions
-│   └── 03_build_index.R     # joins sources, calculates measures, saves outputs
+│   ├── utils_budget.R       # helpers: prices, food, health care scenarios, taxes for the budget
+│   ├── 03_build_index.R     # joins sources, calculates measures, saves outputs
+│   └── 04_build_budget.R    # basic-needs budget for a single mother and one infant
 ├── data/
 │   ├── raw/                 # untouched downloads (not tracked in git)
-│   └── processed/           # cleaned tables (not tracked in git)
-└── output/
+│   ├── processed/           # cleaned tables (not tracked in git)
+│   └── sources/budget/      # reference tables entered by hand, with their sources (tracked)
+└── output/                  # county and state tables are tracked
     ├── index_county_2022.csv
     ├── index_state_2022.csv
-    └── index_county_2022.gpkg   # county shapes + all measures, for QGIS
+    ├── budget_county_2022.csv
+    ├── budget_state_2022.csv
+    └── index_county_2022.gpkg   # county shapes + all measures, for QGIS (created by the scripts; not tracked)
 ```
 
-The `data/` and `output/` folders are created by the scripts if they don't exist.
+The `data/` folder is created by the scripts if it doesn't exist; `output/` comes with the repository and is overwritten when you rerun them.
 
 ---
 
@@ -153,7 +205,8 @@ The `data/` and `output/` folders are created by the scripts if they don't exist
 install.packages(c(
   "dplyr", "tidyr", "purrr", "stringr", "tibble",
   "readxl", "here", "sf",
-  "tidycensus", "fredr"
+  "tidycensus", "fredr",
+  "haven", "usincometaxes"   # for the basic-needs budget
 ))
 ```
 
@@ -185,17 +238,22 @@ Open the project folder as your working directory (in VS Code: File → Open Fol
 source("R/01_download.R")      # a few minutes; county shapes are the largest download
 source("R/02_clean.R")
 source("R/03_build_index.R")
+source("R/04_build_budget.R")   # needs an internet connection: taxes are calculated on NBER's TAXSIM server
 ```
 
 Each download is saved to `data/raw/` and skipped on later runs. Delete a file there to download it fresh.
 
 ### 4. Outputs
 
+The 2022 county and state tables are included in `output/`, so you can use them without running the scripts. Running the scripts rebuilds them, along with the GeoPackage of county shapes, which is not stored in the repository because of its size.
+
 | File | Contents |
 |---|---|
 | `output/index_county_2022.csv` | One row per county, all measures, margins of error and reliability flag |
 | `output/index_state_2022.csv` | State summary, excluding low-reliability counties; county values weighted by number of single-mother families |
 | `output/index_county_2022.gpkg` | The county table with boundaries, ready to open in QGIS or other GIS software |
+| `output/budget_county_2022.csv` | One row per county: budget items, health care under each scenario, taxes and credits, budget share and shortfall |
+| `output/budget_state_2022.csv` | State summary of the budget, excluding low-reliability counties; county values weighted by number of single-mother families |
 | `data/processed/ndcp_name_map.csv` | Original and cleaned names of every childcare price variable |
 | `data/processed/fmr_fy2022.rds` | Fair Market Rents, one row per county (`fmr_rows` above 1 marks New England towns combined) |
 | `data/processed/safmr_fy2022_county.rds` | Small Area Fair Market Rents averaged to counties, with `safmr_coverage` |
@@ -213,6 +271,10 @@ Each download is saved to `data/raw/` and skipped on later runs. Delete a file t
 - **ZIP codes are not ZCTAs.** Small Area rents are set for ZIP codes and matched to Census ZIP code tabulation areas by their 5-digit code; ZIP codes for PO boxes or single buildings have no ZCTA and drop out. Households in a ZCTA that crosses a county line are split by land area, which assumes they are spread evenly. ACS counts of single-mother renters by ZCTA have wide margins of error, so the weights are approximate. A ZIP code that HUD lists under two areas takes the rent of the county's own area.
 - **New England towns.** In Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island and Vermont, HUD sets Fair Market Rents for towns. They are combined into a county value, weighted by each town's 2017 population.
 - **Income and rent cover different households.** ACS rents describe all renters in a county, not only single mothers; the income is for single-mother families with children under 18.
+- **The budget is for one family type.** A single mother with one infant, renting a 2-bedroom home, paying for full-time center care, owning one car and buying her own health coverage if she has no Medicaid. Families with older or more children, relatives' help, employer coverage or no car face different costs.
+- **Budget items come from different geographies.** Rent and child care are county figures; food prices are metro-area or state figures; transportation uses metro-area or regional standards; health premiums and out-of-pocket costs are state and national averages. Puerto Rico has no food price level, IRS standard or marketplace, so its budget is blank.
+- **Health care at the median.** Coverage depends on income, so the scenarios describe the typical single mother in each county. A county can show no coverage gap while its poorer mothers fall into it. Some states have their own premium age curves or community rating (New York and Vermont), and New York and Minnesota run Basic Health Programs with lower premiums than the marketplace; the budget uses the federal default age curve and marketplace rules everywhere. The coverage-gap cost is the full premium she would need to pay to be insured; many mothers in the gap go uninsured instead.
+- **Taxes are on the median income, not on the income the budget needs.** The budget compares what basic needs cost with what the typical single mother has after taxes and credits; it does not calculate the pre-tax wage that would cover the budget.
 - **Minimum wage is state-level.** City and county minimum wages (often higher) are not yet included.
 - **Download blocks.** Government sites occasionally block scripted downloads. If `01_download.R` fails on the childcare file, download it in a browser from the DOL page linked above and save it as `data/raw/ndcp_2008_2022.xlsx`; the script will use your copy. The same applies to the HUD file: save `FY22_FMRs_revised.xlsx` as `data/raw/hud_fmr_fy2022.xlsx`, and the FY2022 Small Area file as `data/raw/hud_safmr_fy2022.xlsx`.
 
@@ -222,8 +284,10 @@ Each download is saved to `data/raw/` and skipped on later runs. Delete a file t
 
 - ~~Housing: HUD Fair Market Rents as a share of single-mother income~~ (added)
 - ~~Housing: Small Area Fair Market Rents~~ (added as a check beside the county measures)
-- Cost of living: Self-Sufficiency Standard or living wage estimates
-- State policy: paid family leave, state EITC and child tax credits, Medicaid expansion
+- ~~Cost of living: a basic-needs budget for a single mother and one infant~~ (added, with six health care scenarios)
+- Cost of living: a budget blended across family types for each county, using the ACS counts of single-mother families with children under 6 only, 6 to 17 only, and both (infant or preschool care for the younger group, before- and after-school care for the older)
+- Cost of living: the wage needed to cover the budget
+- State policy: paid family leave, state EITC and child tax credits (Medicaid expansion and tax credits are now in the budget)
 - Local minimum wages
 - A combined 0 to 100 index score with published weights and a sensitivity analysis
 

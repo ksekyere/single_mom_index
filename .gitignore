@@ -3,18 +3,19 @@
 .RData
 .Rproj.user/
 .Renviron
- 
+
 # Data: recreated by R/01_download.R and R/02_clean.R
 data/raw/
 data/processed/
- 
+
+# API keys and scratch work (never commit)
+R/keys.r
+R/scratch.r
+
 # macOS
 .DS_Store
- 
+
 # QGIS lock and backup files
 *.qgz~
 *.gpkg-wal
-*.gpkg-shmR/keys.r
-R/scratch.r
-R/keys.r
-R/scratch.r
+*.gpkg-shm
