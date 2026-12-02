@@ -14,4 +14,7 @@ data/processed/
 # QGIS lock and backup files
 *.qgz~
 *.gpkg-wal
-*.gpkg-shm
+*.gpkg-shmR/keys.r
+R/scratch.r
+R/keys.r
+R/scratch.r
