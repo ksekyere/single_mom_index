@@ -1,16 +1,20 @@
 # utils_budget.R
-# Helpers for the basic-needs budget of a single mother with one infant (2022).
-# The method follows the Economic Policy Institute's Family Budget Calculator, with every
-# input taken from public data for 2022 and the health care costs worked out under five
-# coverage scenarios. Used by 04_build_budget.R.
+# Helpers for the basic-needs budget of single mothers (2022): the original budget for a mother
+# with one infant, and a blended budget across the three family types the Census counts
+# (children under 6 only, under 6 and 6-17, 6-17 only). The method follows the Economic Policy
+# Institute's Family Budget Calculator, with every input taken from public data for 2022 and the
+# health care costs worked out under coverage scenarios. Used by 04_build_budget.R.
 #
 #   read_cbsa_counties()   county -> metro area (CBSA) from OMB's delineation file
 #   read_rpp()             BEA Regional Price Parities for metro areas and states
 #   county_prices()        goods price level and IRS transport costs for each county
-#   food_cost()            USDA Low-Cost Food Plan for a woman 19-50 and a 1-year-old
+#   food_cost()            USDA Low-Cost Food Plan for a woman 19-50 and children by age
 #   meps_oop()             average out-of-pocket health spending from MEPS 2022
-#   health_scenarios()     health care cost under six coverage scenarios
-#   taxsim_2022()          federal and state income tax and payroll tax (NBER TAXSIM)
+#   health_scenarios()     health care cost for mother and infant under six coverage scenarios
+#   FAMILY_TYPES           the three family types of the blended budget
+#   health_family()        health care cost for any family type under four scenarios
+#   taxsim_2022()          income and payroll tax for mother and infant (NBER TAXSIM)
+#   taxsim_family()        the same for any family type
 
 library(dplyr)
 library(stringr)
@@ -24,6 +28,13 @@ FPL_2 <- tibble(
   fpl_region = c("contiguous", "AK", "HI"),
   fpl_2022   = c(18310, 22890, 21060),
   fpl_2021   = c(17420, 21770, 20040)
+)
+# The same guidelines for households of two and three, for the blended budget
+FPL_N <- tibble(
+  fpl_region = rep(c("contiguous", "AK", "HI"), each = 2),
+  family_size = rep(2:3, 3),
+  fpl_2022   = c(18310, 23030, 22890, 28790, 21060, 26490),
+  fpl_2021   = c(17420, 21960, 21770, 27450, 20040, 25260)
 )
 
 # Expected contribution toward the benchmark plan in 2022, as a share of income, under the
@@ -49,6 +60,8 @@ aca_2026_share <- function(pct_fpl) {
 
 # Federal default age curve for marketplace premiums (relative to age 21 = 1.000).
 AGE_FACTOR <- c(child_0_14 = 0.765, age_30 = 1.135, age_40 = 1.278)
+# A child aged 6-17 spread evenly over those ages: 0.765 at 6-14, then 0.833, 0.859 and 0.885
+AGE_FACTOR_6_17 <- (9 * 0.765 + 0.833 + 0.859 + 0.885) / 12
 
 # IRS 2022 transportation standards (national items, monthly)
 IRS_OWNERSHIP_ONE_CAR <- 588
@@ -145,13 +158,38 @@ food_cost <- function(path, year = 2022, month = "June") {
     v
   }
   monthly <- (get("Female", "19-50 years") + get("Child", "1 year")) * 1.10
+  # Children by age for the blended budget. A child under 6 is spread evenly over ages 0-5
+  # (the 1-year-old cost stands in for age 0); a child 6-17 evenly over ages 6-17, with boys'
+  # and girls' costs averaged from age 12. Ages are matched with any kind of dash.
+  ages <- d |> filter(year == !!year, month == !!month, frequency == "Monthly") |>
+    mutate(age_key = str_replace_all(age, "[\u2013\u2014-]", "-"))
+  get2 <- function(grp, ag) {
+    v <- ages |> filter(group %in% grp, age_key == ag) |> pull(cost)
+    if (!length(v)) stop("Food plan: no ", paste(grp, collapse = "/"), " ", ag,
+                         ". Ages in the file: ", paste(unique(ages$age), collapse = ", "))
+    mean(v)
+  }
+  child_under_6 <- (2 * get2("Child", "1 year") + 2 * get2("Child", "2-3 years") +
+                    2 * get2("Child", "4-5 years")) / 6
+  child_6_17    <- (3 * get2("Child", "6-8 years") + 3 * get2("Child", "9-11 years") +
+                    2 * get2(c("Male", "Female"), "12-13 years") +
+                    4 * get2(c("Male", "Female"), "14-18 years")) / 12
   list(annual_national = monthly * 12, female_19_50 = get("Female", "19-50 years"),
-       child_1 = get("Child", "1 year"))
+       child_1 = get("Child", "1 year"),
+       child_under_6 = child_under_6, child_6_17 = child_6_17)
+}
+
+# Annual food cost at national prices for a family type: USDA adds 10% for two-person and 5%
+# for three-person households.
+food_family <- function(food, kids_under_6, kids_6_17) {
+  size_adj <- c(`2` = 1.10, `3` = 1.05)[as.character(1 + kids_under_6 + kids_6_17)]
+  (food$female_19_50 + kids_under_6 * food$child_under_6 + kids_6_17 * food$child_6_17) *
+    unname(size_adj) * 12
 }
 
 # ---- Health care -------------------------------------------------------------------------
 # Average out-of-pocket spending in 2022 (MEPS full-year file HC-243), weighted.
-#   Women 19-44 and children 0-5, by full-year coverage: any private (INSCOV22 = 1),
+#   Women 19-44 and children 0-5 and 6-17, by full-year coverage: any private (INSCOV22 = 1),
 #   public only (2), uninsured (3). Means include people who spent nothing.
 meps_oop <- function(path) {
   m <- haven::read_dta(path, col_select = c("AGE22X", "SEX", "INSCOV22", "TOTSLF22", "PERWT22F"))
@@ -159,12 +197,15 @@ meps_oop <- function(path) {
   avg <- function(rows) weighted.mean(m$TOTSLF22[rows], m$PERWT22F[rows])
   women <- m$SEX == 2 & m$AGE22X >= 19 & m$AGE22X <= 44
   kids  <- m$AGE22X <= 5
+  older <- m$AGE22X >= 6 & m$AGE22X <= 17
   tibble(
     oop_adult_private = avg(women & m$INSCOV22 == 1),
     oop_adult_public  = avg(women & m$INSCOV22 == 2),
     oop_adult_uninsured = avg(women & m$INSCOV22 == 3),
     oop_child_private = avg(kids & m$INSCOV22 == 1),
-    oop_child_public  = avg(kids & m$INSCOV22 == 2)
+    oop_child_public  = avg(kids & m$INSCOV22 == 2),
+    oop_child6_private = avg(older & m$INSCOV22 == 1),
+    oop_child6_public  = avg(older & m$INSCOV22 == 2)
   )
 }
 
@@ -253,6 +294,77 @@ health_scenarios <- function(df, oop) {
   paid + if_else(mother_pub, oop_au, oop_ap) + if_else(infant_pub, oop_cu, oop_cp)
 }
 
+# ---- Blended budget: family types ------------------------------------------------------------
+# The Census (ACS table B11003) counts single-mother families by the ages of their own children:
+# under 6 only, under 6 and 6-17, and 6-17 only. It does not count the children, so each type is
+# given the fewest children it can have: one child under 6, one child of each age group, or
+# one child 6-17. A child is spread evenly over the ages in its group.
+#   case_weight  within a type, the share of child-years in each eligibility case: a child under 6
+#                is under 1 for one year in six (infant Medicaid/CHIP limit) and 1-5 for five
+#   tax_age1/2   a representative age for TAXSIM (any age under 13 gives the same 2022 credits,
+#                except that the child tax credit stops at 17)
+FAMILY_TYPES <- tribble(
+  ~family_type,        ~kids_under_6, ~kids_6_17, ~case, ~case_weight, ~young_limit,            ~tax_age1, ~tax_age2,
+  "under_6_only",      1,             0,          "age_0",   1 / 6,    "infant_limit_pct_fpl",   3,         0,
+  "under_6_only",      1,             0,          "age_1_5", 5 / 6,    "child_1_5_limit_pct_fpl", 3,        0,
+  "under_6_and_6_17",  1,             1,          "age_0",   1 / 6,    "infant_limit_pct_fpl",   3,         10,
+  "under_6_and_6_17",  1,             1,          "age_1_5", 5 / 6,    "child_1_5_limit_pct_fpl", 3,        10,
+  "6_17_only",         0,             1,          "none",    1,        NA_character_,            10,        0
+) |> mutate(family_size = 1L + kids_under_6 + kids_6_17)
+
+# Health care cost for one family type in one eligibility case, under four scenarios (the
+# postpartum and pandemic scenarios are about mothers of infants and stay in the infant budget).
+# Expects one row per county and case with income, the state's Medicaid/CHIP limits, the
+# benchmark premium, family_size, kids_under_6, kids_6_17 and young_limit.
+health_family <- function(df, oop) {
+  df |>
+    cross_join(oop) |>
+    mutate(fpl_region = case_when(state == "AK" ~ "AK", state == "HI" ~ "HI", TRUE ~ "contiguous")) |>
+    left_join(FPL_N, by = c("fpl_region", "family_size")) |>
+    mutate(
+      pct_fpl_2022 = income / fpl_2022 * 100,
+      pct_fpl_2021 = income / fpl_2021 * 100,
+      contribution      = arpa_share(pct_fpl_2021) * income,
+      contribution_2026 = aca_2026_share(pct_fpl_2021) * income,
+      credit_ok      = pct_fpl_2021 >= 100,
+      credit_ok_2026 = pct_fpl_2021 >= 100 & pct_fpl_2021 <= 400,
+      annual_bench   = benchmark_40yo_monthly * 12 / AGE_FACTOR[["age_40"]],
+      premium_mother = annual_bench * AGE_FACTOR[["age_30"]],
+      premium_young  = annual_bench * AGE_FACTOR[["child_0_14"]],
+      premium_older  = annual_bench * AGE_FACTOR_6_17,
+      young_lim = case_when(young_limit == "infant_limit_pct_fpl" ~ infant_limit_pct_fpl,
+                            young_limit == "child_1_5_limit_pct_fpl" ~ child_1_5_limit_pct_fpl),
+      mother_pub = pct_fpl_2022 <= parent_limit_pct_fpl,
+      young_pub  = kids_under_6 > 0 & pct_fpl_2022 <= young_lim,
+      older_pub  = kids_6_17 > 0 & pct_fpl_2022 <= child_6_18_limit_pct_fpl,
+      # premiums and out-of-pocket costs for whoever is in the family
+      prem_kids_all = kids_under_6 * premium_young + kids_6_17 * premium_older,
+      oop_kids_priv = kids_under_6 * oop_child_private + kids_6_17 * oop_child6_private,
+      market_std    = if_else(mother_pub, 0, premium_mother) +
+                      kids_under_6 * if_else(young_pub, 0, premium_young) +
+                      kids_6_17 * if_else(older_pub, 0, premium_older),
+      oop_std       = if_else(mother_pub, oop_adult_public, oop_adult_private) +
+                      kids_under_6 * if_else(young_pub, oop_child_public, oop_child_private) +
+                      kids_6_17 * if_else(older_pub, oop_child6_public, oop_child6_private),
+      health_sticker  = premium_mother + prem_kids_all + oop_adult_private + oop_kids_priv,
+      health_credits  = if_else(credit_ok, pmin(premium_mother + prem_kids_all, contribution),
+                                premium_mother + prem_kids_all) + oop_adult_private + oop_kids_priv,
+      health_standard = .paid(market_std, credit_ok, contribution) + oop_std,
+      health_expired  = .paid(market_std, credit_ok_2026, contribution_2026) + oop_std,
+      coverage_gap    = !mother_pub & !credit_ok,
+      across(c(health_sticker, health_credits, health_standard, health_expired),
+             \(x) if_else(state == "PR", NA_real_, x))
+    )
+}
+
+# What a family pays toward marketplace premiums: nothing if no one buys a plan, the expected
+# contribution (or the premium, if lower) with a tax credit, the full premium without one.
+.paid <- function(market_premium, credit_ok, contribution) {
+  case_when(market_premium == 0 ~ 0,
+            credit_ok ~ pmin(market_premium, contribution),
+            TRUE ~ market_premium)
+}
+
 # ---- Taxes ----------------------------------------------------------------------------------
 # Federal and state income tax and the employee share of payroll tax for a head of household
 # with one young child, earning the county's median single-mother income as wages, with infant
@@ -284,6 +396,28 @@ taxsim_2022 <- function(df, cache_path) {
               child_tax_credit = v22_child_tax_credit_adjusted + v23_child_tax_credit_refundable,
               child_care_credit = v24_child_care_credit,
               net_taxes = federal_income_tax + state_income_tax + payroll_tax)
+  saveRDS(list(input = input, output = out), cache_path)
+  out
+}
+
+# The same calculation for any family type. Expects columns state, pwages, childcare, depx,
+# age1 and age2 (0 when there is no second child). Results are cached separately.
+taxsim_family <- function(input_df, cache_path) {
+  input <- input_df |>
+    filter(!is.na(pwages), state != "PR") |>
+    distinct(state, pwages, childcare, depx, age1, age2) |>
+    arrange(state, pwages, childcare, depx, age1, age2) |>
+    mutate(taxsimid = row_number(), year = 2022, mstat = "single", page = 30)
+  if (file.exists(cache_path)) {
+    cached <- readRDS(cache_path)
+    if (identical(cached$input, input)) return(cached$output)
+  }
+  res <- usincometaxes::taxsim_calculate_taxes(input, return_all_information = TRUE)
+  out <- input |>
+    left_join(res, by = "taxsimid") |>
+    transmute(state, pwages, childcare, depx, age1, age2,
+              net_taxes = fiitax + siitax + fica / 2,
+              child_care_credit = v24_child_care_credit)
   saveRDS(list(input = input, output = out), cache_path)
   out
 }

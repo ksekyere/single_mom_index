@@ -87,9 +87,32 @@ Columns ending in `_moe` are 90% margins of error. They are calculated for measu
 | Continuous coverage | `health_continuous` | As standard, but a mother covered by Medicaid during pregnancy keeps it all year, as under the pandemic continuous-coverage rule that ran until March 2023 |
 | After the larger credits expired | `health_expired` | As standard, but with the tax credit schedule in force from 2026, after the American Rescue Plan rates expired at the end of 2025 ([IRS Rev. Proc. 2025-25](https://www.irs.gov/pub/irs-drop/rp-25-25.pdf)): expected contributions of 2.10% to 9.96% of income and no credit above 400% of the poverty line. Incomes and premiums stay at 2022 levels, so the difference from standard (`expired_credits_cost`) is the policy change alone |
 
-**Which mother the budget describes.** The budget is for a mother with one infant. The income it is compared with is the median for all single-mother families with children under 18, most of whom have older children; mothers of infants are likely to earn less. The version without child care is the fairer comparison for mothers with older children; a budget blended across family types is on the roadmap.
+**Which mother the budget describes.** The budget above is for a mother with one infant. The income it is compared with is the median for all single-mother families with children under 18, most of whom have older children; mothers of infants are likely to earn less. The blended budget below describes single mothers as a whole.
 
 `mother_coverage_standard` records the mother's coverage under standard rules. **Coverage gap** (`coverage_gap_standard`): in a state that had not expanded Medicaid, a mother earning above the state's limit for parents but below the poverty line qualifies for neither Medicaid nor a tax credit; her cost is shown as the full premium she would pay to be insured. Premiums are KFF's 2022 state average benchmark for a 40-year-old, scaled to a 30-year-old and an infant with the federal default age curve; out-of-pocket costs are 2022 averages from the Medical Expenditure Panel Survey for women aged 19–44 and children 0–5 with private or public coverage. The `budget_` columns repeat the budget under each scenario. The reference tables behind these measures are documented in [`data/sources/budget/README.md`](data/sources/budget/README.md).
+
+### Blended budget across family types
+
+Most single mothers do not have an infant: in 2022, 18% of single-mother families had children under 6 only, 19% had children both under 6 and 6–17, and 63% had children 6–17 only (ACS table B11003). The blended budget prices each of these family types and averages them, weighting each county by its own mix. The Census counts families, not children, so each type is given the fewest children it can have:
+
+| Family type | Children | Child care | Food | Health care |
+|---|---|---|---|---|
+| Under 6 only | One child, spread evenly over ages 0–5 | Infant price for ages 0–1, toddler for 2, preschool for 3–5 | USDA cost for children 1–5 (1-year-old cost for age 0) | Medicaid/CHIP limit for infants at age 0 and for ages 1–5 after; premium at the 0–14 age factor; MEPS out-of-pocket for children 0–5 |
+| Under 6 and 6–17 | One child in each group | Both of the above | Both, plus 5% for a three-person household | Both; poverty line for a household of three |
+| 6–17 only | One child, spread evenly over ages 6–17 | School-age care at ages 6–12 (7 of 12 years), none at 13–17 | USDA cost for children 6–17, boys' and girls' costs averaged from 12 | Medicaid/CHIP limit for ages 6–18; premium averaged over the age curve for 6–17; MEPS out-of-pocket for children 6–17 |
+
+Rent (2-bedroom), transportation and other necessities are priced as in the infant budget. Taxes and credits are calculated for each family type (`taxsim_family()`). Health care covers four scenarios (sticker price, tax credits only, standard 2022 rules, after the larger credits expired); the postpartum and pandemic scenarios are about mothers of infants and stay in the infant budget. Where a county has no school-age childcare price, it is estimated from its preschool price and the state's median ratio of the two (`school_age_imputed`).
+
+| Measure | Column | Definition |
+|---|---|---|
+| Blended budget | `budget_blended` | Budgets of the three family types, weighted by the county's mix of single-mother families |
+| Blended income after taxes and credits | `income_after_tax_blended` | The same weighting of each type's income after taxes and credits |
+| Blended budget share | `budget_share_blended` | Weighted average of each type's budget divided by its income after taxes and credits |
+| Families short | `share_families_short_blended` | Share of the county's single-mother families in a type whose budget exceeds its income after taxes and credits (at the median income) |
+| Health care | `health_blended_standard`, `health_share_blended` | Health care under standard 2022 rules, in dollars and as a share of income after taxes and credits; `health_blended_sticker`, `_credits` and `_expired` for the other scenarios |
+| By family type | `budget_<type>`, `budget_share_<type>`, `weight_<type>` | Each type's budget, budget share and weight |
+
+**Limits.** All three types are compared with the same median income, because the ACS does not publish single-mother income by the ages of the children. Families with more children than the minimum for their type face higher costs, so the blended budget is more likely to understate than overstate what single mothers need. School-age childcare prices are the least consistent input: states define "full-time" school-age care differently in the childcare price survey.
 
 ### Reliability
 
@@ -252,7 +275,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 | `output/index_county_2022.csv` | One row per county, all measures, margins of error and reliability flag |
 | `output/index_state_2022.csv` | State summary, excluding low-reliability counties; county values weighted by number of single-mother families |
 | `output/index_county_2022.gpkg` | The county table with boundaries, ready to open in QGIS or other GIS software |
-| `output/budget_county_2022.csv` | One row per county: budget items, health care under each scenario, taxes and credits, budget share and shortfall |
+| `output/budget_county_2022.csv` | One row per county: budget items, health care under each scenario, taxes and credits, budget share and shortfall, for the infant budget and the blended budget |
 | `output/budget_state_2022.csv` | State summary of the budget, excluding low-reliability counties; county values weighted by number of single-mother families |
 | `data/processed/ndcp_name_map.csv` | Original and cleaned names of every childcare price variable |
 | `data/processed/fmr_fy2022.rds` | Fair Market Rents, one row per county (`fmr_rows` above 1 marks New England towns combined) |
@@ -271,7 +294,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - **ZIP codes are not ZCTAs.** Small Area rents are set for ZIP codes and matched to Census ZIP code tabulation areas by their 5-digit code; ZIP codes for PO boxes or single buildings have no ZCTA and drop out. Households in a ZCTA that crosses a county line are split by land area, which assumes they are spread evenly. ACS counts of single-mother renters by ZCTA have wide margins of error, so the weights are approximate. A ZIP code that HUD lists under two areas takes the rent of the county's own area.
 - **New England towns.** In Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island and Vermont, HUD sets Fair Market Rents for towns. They are combined into a county value, weighted by each town's 2017 population.
 - **Income and rent cover different households.** ACS rents describe all renters in a county, not only single mothers; the income is for single-mother families with children under 18.
-- **The budget is for one family type.** A single mother with one infant, renting a 2-bedroom home, paying for full-time center care, owning one car and buying her own health coverage if she has no Medicaid. Families with older or more children, relatives' help, employer coverage or no car face different costs.
+- **The budgets assume one way of living.** Renting a 2-bedroom home, paying for center care, owning one car and buying her own health coverage if she has no Medicaid. Families with more children than the blended budget assumes, relatives' help, employer coverage or no car face different costs.
 - **Budget items come from different geographies.** Rent and child care are county figures; food prices are metro-area or state figures; transportation uses metro-area or regional standards; health premiums and out-of-pocket costs are state and national averages. Puerto Rico has no food price level, IRS standard or marketplace, so its budget is blank.
 - **Health care at the median.** Coverage depends on income, so the scenarios describe the typical single mother in each county. A county can show no coverage gap while its poorer mothers fall into it. Some states have their own premium age curves or community rating (New York and Vermont), and New York and Minnesota run Basic Health Programs with lower premiums than the marketplace; the budget uses the federal default age curve and marketplace rules everywhere. The coverage-gap cost is the full premium she would need to pay to be insured; many mothers in the gap go uninsured instead.
 - **Taxes are on the median income, not on the income the budget needs.** The budget compares what basic needs cost with what the typical single mother has after taxes and credits; it does not calculate the pre-tax wage that would cover the budget.
@@ -285,7 +308,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Housing: HUD Fair Market Rents as a share of single-mother income~~ (added)
 - ~~Housing: Small Area Fair Market Rents~~ (added as a check beside the county measures)
 - ~~Cost of living: a basic-needs budget for a single mother and one infant~~ (added, with six health care scenarios)
-- Cost of living: a budget blended across family types for each county, using the ACS counts of single-mother families with children under 6 only, 6 to 17 only, and both (infant or preschool care for the younger group, before- and after-school care for the older)
+- ~~Cost of living: a budget blended across family types for each county~~ (added, weighted by the ACS counts of single-mother families with children under 6 only, 6 to 17 only, and both)
 - Cost of living: the wage needed to cover the budget
 - State policy: paid family leave, state EITC and child tax credits (Medicaid expansion and tax credits are now in the budget)
 - Local minimum wages
