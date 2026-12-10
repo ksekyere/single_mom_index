@@ -14,7 +14,26 @@ library(dplyr)
 # Census subcounty population estimates (SUB-EST2022). Returns county totals and the
 # county parts of incorporated places, including each county's unincorporated balance.
 read_subcounty_pop <- function(path) {
-  raw <- read.csv(path, colClasses = "character", fileEncoding = "latin1", check.names = FALSE)
+  # The file may be UTF-8 (with or without a byte-order mark) or Latin-1 (accented place
+  # names such as Española), so read the bytes, convert them to UTF-8 and then parse them
+  bytes <- readBin(path, "raw", file.size(path))
+  if (length(bytes) >= 3 && all(bytes[1:3] == as.raw(c(0xef, 0xbb, 0xbf)))) bytes <- bytes[-(1:3)]
+  txt <- rawToChar(bytes)
+  if (!validUTF8(txt)) txt <- iconv(txt, from = "latin1", to = "UTF-8")
+  raw <- read.csv(text = txt, colClasses = "character", check.names = FALSE)
+  # Clean the column names: the Census file can start with a byte-order mark, which read as
+  # Latin-1 turns "SUMLEV" into "ï»¿SUMLEV"
+  names(raw) <- toupper(gsub("[^A-Za-z0-9_]", "", names(raw)))
+  needed <- c("SUMLEV", "STATE", "COUNTY", "PLACE", "NAME", "STNAME", "POPESTIMATE2022")
+  missing <- setdiff(needed, names(raw))
+  if (length(missing) > 0) {
+    stop("The Census population file is missing columns: ", paste(missing, collapse = ", "),
+         ".
+Its first columns are: ", paste(head(names(raw), 8), collapse = ", "),
+         "
+If that looks like a web page, the download failed: delete ", path,
+         " and download sub-est2022.csv by hand (see 01_download.R).")
+  }
   raw <- raw |>
     mutate(sumlev = as.integer(SUMLEV), pop = as.numeric(POPESTIMATE2022),
            GEOID = paste0(STATE, COUNTY))
