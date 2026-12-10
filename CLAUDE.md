@@ -44,7 +44,7 @@ The coming domestic violence work needs extra care.
 ## Code and repository
 
 - R scripts live in `R/`, named with underscores and a capital `.R` (`04_build_budget.R`, `utils_budget.R`).
-- Run order: `01_download.R`, `02_clean.R`, `03_build_index.R`, `04_build_budget.R`. Paths use `here()`.
+- Run order: `01_download.R`, `02_clean.R`, `03_build_index.R`, `04_build_budget.R`, `05_state_policy.R`. Paths use `here()`.
 - API keys (Census, FRED) live only in `~/.Renviron`. No keys, tokens or credentials in the repository, in any file or commit. `R/keys.r` and `R/scratch.r` are ignored and stay that way.
 - `data/raw/` and `data/processed/` are not committed; the scripts recreate them. Hand-entered reference tables in `data/sources/` are committed, each documented in its folder's README with a source link.
 - Files in `output/` are committed so readers can use the results without running the pipeline.

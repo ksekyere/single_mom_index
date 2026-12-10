@@ -118,6 +118,27 @@ Rent (2-bedroom), transportation and other necessities are priced as in the infa
 
 `wage_needed_blended` is the hourly wage, at full-time, full-year work (2,080 hours), at which a single mother's earnings after taxes and credits cover the blended budget, averaged across family types with the county's weights (`wage_needed_<type>` for each type). Health care is recalculated at those earnings, because Medicaid, CHIP and tax credits fall away as income rises; where that makes a raise leave the family worse off for a stretch, the wage needed is the lowest wage from which every higher wage also covers the budget. Taxes (NBER TAXSIM) and health care are calculated for each state and family type on a grid of earnings in $1,000 steps up to $200,000 and interpolated between steps; child care expenses for the tax credit are entered at the 2022 limits ($3,000 for one child, $6,000 for two), which nearly every county's childcare costs exceed. `wage_needed_to_minwage` divides the wage by the effective minimum wage. Unlike the budget comparisons above, the wage does not depend on the county's median income, so it is available for low-reliability counties too.
 
+### State policy
+
+Four kinds of state policy shape what a single mother faces beyond prices and wages: paid leave, state tax credits, help with childcare and cash, and whether child support reaches her family while she receives cash aid. `R/05_state_policy.R` puts the 2022 rules beside the state index and budget in `output/state_policy_2022.csv`. These are measures, not yet a score; the combined index comes next.
+
+In 2022, 8 states paid family and medical leave benefits, covering a quarter of single-mother families. Twenty-one states kept all the child support collected for families on cash aid; a third of single-mother families live in those states. In 30 of the 45 states with both figures, a family of three lost eligibility for a childcare subsidy before the mother earned enough to cover the basic-needs budget without one.
+
+| Measure | Column | Definition |
+|---|---|---|
+| Paid family and medical leave | `pfml_2022` | 1 if a state program paid benefits in 2022 for a new child, a family member's illness or her own (8 states including DC) |
+| Paid sick days | `paid_sick_2022` | 1 if state law required paid sick days or paid leave for any reason (17 states including DC; many leave out small employers) |
+| State EITC | `eitc_2022`, `eitc_pct_families`, `eitc_refundable` | Whether the state had an earned income tax credit for tax year 2022, its size as a percent of the federal credit for families with children, and whether it was refundable (29 states including DC) |
+| State child tax credit | `ctc_2022` | Refundable, nonrefundable or none in 2022 (8 refundable, 3 nonrefundable) |
+| Childcare subsidy limit | `childcare_limit_monthly_3`, `childcare_limit_annual_3`, `childcare_limit_pct_fpl` | Highest income at which a family of three can first get a childcare subsidy (CCDF), October 1, 2022 |
+| Subsidy limit against the wage needed | `childcare_limit_to_wage_needed` | The yearly subsidy limit divided by full-time earnings at the wage needed (`wage_needed_blended` × 2,080). Below 1 means she loses eligibility before she earns enough to pay full price |
+| TANF cash aid | `tanf_max_3`, `tanf_max_annual_3`, `tanf_pct_fpl`, `tanf_share_budget` | Largest monthly benefit for a family of three, July 2022, in dollars, as a percent of the poverty line, and for a year as a share of the state's blended budget (from 6% in Alabama to 25% in New Hampshire) |
+| Child support pass-through | `cs_passthrough_level`, `cs_kept_one_child` | How much child support collected for a family on TANF reaches her each month without reducing her benefit: none, less than $100, $100 to $150, or all or most |
+
+State summaries in the text are weighted by single-mother families. Sources and caveats for each value are in `data/sources/policy/README.md`.
+
+**Limits.** These describe the rules on the books, not who benefits: leave laws often leave out small employers and new workers, and many families eligible for a childcare subsidy do not get one because funding and waiting lists limit who is served. State EITC and CTC dollars are already counted in the budget through TAXSIM; the columns here show which states have them and how generous they are. The subsidy limit is for a family of three while the blended budget mixes families of two and three; limits for a family of two are lower, so the comparison is more likely to understate than overstate how often eligibility ends first. The subsidy limit is set on countable income, which can differ from earnings. Child support pass-through matters only to families on TANF with support collected for them. City laws (paid sick days in several cities) are not counted. Where TANF or subsidy rules vary within a state, the value is for one area, named in the source table. Puerto Rico appears only in the subsidy limit.
+
 ### Reliability
 
 Many counties have few single-mother families, so their estimates are noisy. Each county gets a `reliability` flag based on the coefficient of variation (CV = (MOE ÷ 1.645) ÷ estimate) of the income and poverty estimates. Dividing the 90% margin of error by 1.645 gives the standard error; dividing by the estimate makes it relative to the estimate's size.
@@ -161,6 +182,13 @@ Summaries and maps should treat `low` counties with caution (for example, hatch 
 | Out-of-pocket health spending | Agency for Healthcare Research and Quality, [Medical Expenditure Panel Survey](https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-243) (HC-243) | 2022 | National |
 | Other necessities | Bureau of Labor Statistics, [Consumer Expenditure Survey](https://www.bls.gov/cex/tables/calendar-year/mean-item-share-average-standard-error/cu-income-quintiles-before-taxes-2022.pdf) | 2022 | National |
 | Taxes and credits | National Bureau of Economic Research, [TAXSIM](https://taxsim.nber.org/), via [`usincometaxes`](https://cran.r-project.org/package=usincometaxes) | Tax year 2022 | State |
+| Paid family and medical leave | [National Partnership for Women & Families](https://nationalpartnership.org/wp-content/uploads/2023/02/state-paid-family-leave-laws.pdf) | 2022 | State |
+| Paid sick days | [Mercer, state accrued paid leave mandates](https://www.mercer.com/assets/migrated-assets/blogs/law-and-policy/2022/08/gl-2022-paid-sick-leave-mandates-continue-to-expand-at-state-level.pdf) | April 2022 | State |
+| State EITC | [Tax Policy Center](https://www.taxpolicycenter.org/statistics/state-eitc-percentage-federal-eitc) | Tax year 2022 | State |
+| State child tax credits | [Economic Security Project](https://economicsecurityproject.org/wp-content/uploads/Overview-of-State-Child-Tax-Credits-1.pdf) | November 2022 | State |
+| Childcare subsidy income limits | Urban Institute for HHS, [CCDF Policies Database Book of Tables](https://ccdf.urban.org/sites/default/files/CCDF%20Policies%20Database%202022%20Book%20of%20Tables%20(final).pdf), Table 14 | October 1, 2022 | State |
+| TANF maximum benefits | [Center on Budget and Policy Priorities](https://www.cbpp.org/research/family-income-support/tanf-benefits-remain-low-despite-recent-increases-in-some-states) | July 2022 | State |
+| Child support pass-through | [Center on Budget and Policy Priorities](https://www.cbpp.org/research/income-security/state-child-support-pass-through-and-distribution-policies), set to 2022 with state effective dates | 2022 | State |
 | State minimum wage | US Department of Labor, via [FRED](https://fred.stlouisfed.org/series/STTMINWGFG) (series `STTMINWG` + state code) | 2022 | State |
 
 The 2022 study year lines up the most recent childcare price data with the 2018–2022 ACS 5-year estimates. ACS income figures are in 2022 inflation-adjusted dollars.
@@ -204,16 +232,20 @@ single_mom_index/
 │   ├── utils_connecticut.R  # helpers: links Connecticut's old counties to its 2022 planning regions
 │   ├── utils_budget.R       # helpers: prices, food, health care scenarios, taxes for the budget
 │   ├── 03_build_index.R     # joins sources, calculates measures, saves outputs
-│   └── 04_build_budget.R    # basic-needs budget for a single mother and one infant
+│   ├── 04_build_budget.R    # basic-needs budget for a single mother and one infant
+│   └── 05_state_policy.R    # state policy measures beside the state index and budget
 ├── data/
 │   ├── raw/                 # untouched downloads (not tracked in git)
 │   ├── processed/           # cleaned tables (not tracked in git)
-│   └── sources/budget/      # reference tables entered by hand, with their sources (tracked)
+│   └── sources/             # reference tables entered by hand, with their sources (tracked)
+│       ├── budget/          #   for the basic-needs budget
+│       └── policy/          #   state policy, 2022
 └── output/                  # county and state tables are tracked
     ├── index_county_2022.csv
     ├── index_state_2022.csv
     ├── budget_county_2022.csv
     ├── budget_state_2022.csv
+    ├── state_policy_2022.csv
     └── index_county_2022.gpkg   # county shapes + all measures, for QGIS (created by the scripts; not tracked)
 ```
 
@@ -266,6 +298,7 @@ source("R/01_download.R")      # a few minutes; county shapes are the largest do
 source("R/02_clean.R")
 source("R/03_build_index.R")
 source("R/04_build_budget.R")   # needs an internet connection: taxes are calculated on NBER's TAXSIM server
+source("R/05_state_policy.R")   # no download; reads the state outputs and data/sources/policy/
 ```
 
 Each download is saved to `data/raw/` and skipped on later runs. Delete a file there to download it fresh.
@@ -281,6 +314,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 | `output/index_county_2022.gpkg` | The county table with boundaries, ready to open in QGIS or other GIS software |
 | `output/budget_county_2022.csv` | One row per county: budget items, health care under each scenario, taxes and credits, budget share and shortfall, for the infant budget and the blended budget |
 | `output/budget_state_2022.csv` | State summary of the budget, excluding low-reliability counties; county values weighted by number of single-mother families |
+| `output/state_policy_2022.csv` | One row per state, DC and Puerto Rico: 2022 state policies on paid leave, tax credits, childcare subsidies, TANF and child support, with the subsidy limit compared with the wage needed |
 | `data/processed/ndcp_name_map.csv` | Original and cleaned names of every childcare price variable |
 | `data/processed/fmr_fy2022.rds` | Fair Market Rents, one row per county (`fmr_rows` above 1 marks New England towns combined) |
 | `data/processed/safmr_fy2022_county.rds` | Small Area Fair Market Rents averaged to counties, with `safmr_coverage` |
@@ -314,7 +348,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Cost of living: a basic-needs budget for a single mother and one infant~~ (added, with six health care scenarios)
 - ~~Cost of living: a budget blended across family types for each county~~ (added, weighted by the ACS counts of single-mother families with children under 6 only, 6 to 17 only, and both)
 - ~~Cost of living: the wage needed to cover the budget~~ (added)
-- State policy: paid family leave, state EITC and child tax credits (Medicaid expansion and tax credits are now in the budget)
+- ~~State policy: paid leave, state tax credits, childcare subsidies and cash aid, child support pass-through~~ (added as 2022 measures; Medicaid expansion and tax credit dollars are in the budget)
 - Local minimum wages
 - A combined 0 to 100 index score with published weights and a sensitivity analysis
 
