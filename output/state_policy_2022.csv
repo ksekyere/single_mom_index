@@ -1,6 +1,6 @@
 "state","state_name","single_mom_families","pfml_2022","paid_sick_2022","paid_sick_note","eitc_2022","eitc_pct_families","eitc_refundable","eitc_note","ctc_2022","ctc_note","childcare_limit_monthly_3","childcare_limit_pct_fpl","tanf_max_3","tanf_pct_fpl","tanf_note","cs_passthrough_level","cs_kept_one_child","cs_note","childcare_limit_annual_3","childcare_limit_to_wage_needed","tanf_max_annual_3","tanf_share_budget"
 "AK","Alaska",14002,0,0,"",0,NA,NA,"","none","",5960,248,923,38.5,"","less than $100",50,"$50 passed through and disregarded",71520,1.21174993322103,11076,0.217709471665096
-"AL","Alabama",128169,0,0,"",0,NA,NA,"","none","",3294,172,215,11.2,"","none",0,"No pass-through",39528,0.857634042993686,2580,0.0649282525525151
+"AL","Alabama",128169,0,0,"",0,NA,NA,"","none","",3294,172,215,11.2,"","none",0,"No pass-through",39528,0.857634042993686,2580,0.064928252552515
 "AR","Arkansas",78532,0,0,"",0,NA,NA,"","none","",4430,231,204,10.6,"","none",0,"No pass-through",53160,NA,2448,NA
 "AZ","Arizona",169173,0,1,"",0,NA,NA,"","none","",3168,165,278,14.5,"","none",0,"No pass-through",38016,0.628143350830665,3336,0.0665586164286326
 "CA","California",777785,1,1,"",1,45,1,"Calculated independently of the federal credit; up to 45% of the federal credit","refundable","Children 5 and under; up to $1,000 per family",6842,357,925,48.2,"Region 1 (most populous counties)","$100 to $150",100,"$100 for one child, $200 for two or more, from January 1, 2022",82104,0.994933695831294,11100,0.173336324016429
