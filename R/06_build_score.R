@@ -117,8 +117,8 @@ write.csv(score_sensitivity, file.path(out_dir, "score_sensitivity_2022.csv"), r
 #   Mixed                 crosses the middle: the answer depends on which measure counts most
 #   Leans harder          bottom half in every version
 #   Consistently harder   bottom third in every version
-group_levels <- c("Consistently easier", "Leans easier", "Mixed",
-                  "Leans harder", "Consistently harder")
+group_levels <- c("Consistently easier than most states", "Leans easier than most states", "Mixed",
+                  "Leans harder than most states", "Consistently harder than most states")
 n_st  <- nrow(st)
 third <- floor(n_st / 3)
 half  <- ceiling(n_st / 2)
@@ -159,6 +159,16 @@ profile_line <- sapply(seq_len(n_st), function(i) {
           part("middle", "Near the middle on")), collapse = " ")
 })
 groups <- groups |> left_join(tibble(state = st$state, profile = profile_line), by = "state")
+
+# Easier is relative, not easy: in every state the budget is more than single mothers' median
+# income, so the profile of an easier state opens by saying so
+stopifnot(all(st$budget_share_blended > 1))   # true in 2022; recheck the wording if it changes
+groups <- groups |>
+  mutate(profile = if_else(
+    conditions_group %in% group_levels[1:2],
+    paste0("Easier than most states, but the basic-needs budget is still more than the typical ",
+           "single mother's income. ", profile),
+    profile))
 
 score_state <- score_state |>
   left_join(groups, by = "state") |>

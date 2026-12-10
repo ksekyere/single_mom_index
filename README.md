@@ -174,15 +174,17 @@ The three are only loosely related (rank correlations from −0.21 to 0.09 acros
 
 | Group | Rule | States |
 |---|---|---|
-| Consistently easier | Top third in every version | AK, DE, MD, NE, RI |
-| Leans easier | Top half in every version | AZ, CT, ME, MN, ND, SD, VA |
+| Consistently easier than most states | Top third in every version | AK, DE, MD, NE, RI |
+| Leans easier than most states | Top half in every version | AZ, CT, ME, MN, ND, SD, VA |
 | Mixed | Crosses the middle | 21 states, from California to Wyoming |
-| Leans harder | Bottom half in every version | DC, HI, MS, NC, NY, OK, WV |
-| Consistently harder | Bottom third in every version | AL, KY, LA, SC, TX |
+| Leans harder than most states | Bottom half in every version | DC, HI, MS, NC, NY, OK, WV |
+| Consistently harder than most states | Bottom third in every version | AL, KY, LA, SC, TX |
+
+**Easier is not easy.** Groups compare states with each other. Even in the five consistently easier states, the basic-needs budget is 117% to 129% of what the typical single mother earns, so a single mother there earning the typical income still falls short of it. The labels say "than most states", and the profile line of every easier state opens by saying the budget is still more than the typical single mother's income.
 
 **Why groups and not a score.** The score is not robust enough to post. Doubling one weight or changing the scaling keeps ranks close (rank correlations of 0.94 to 0.99), but dropping a measure changes them more (0.76 to 0.83), and the middle state's rank spans 17 places across the versions. Fixed bands on the score were no steadier: only 2 of 45 states stay in the same 20-point band in every version. The score, ranks and each version's results are kept in the data files for researchers, not shown as a headline figure.
 
-**Profile line.** Each state has a line saying where it stands on each measure: better than most states (top third), worse than most (bottom third) or near the middle, with the value. For mixed states, this line matters more than the group. New Hampshire and Ohio, for example, both sit in the middle for opposite reasons: New Hampshire has the lowest single-mother poverty rate, but covering the budget takes 4.4 times its $7.25 minimum wage; Ohio's minimum wage goes further, but 39% of single-mother families are poor.
+**Profile line.** Each state has a line, opening for easier states with the reminder that the budget still exceeds the typical single mother's income, saying where it stands on each measure: better than most states (top third), worse than most (bottom third) or near the middle, with the value. For mixed states, this line matters more than the group. New Hampshire and Ohio, for example, both sit in the middle for opposite reasons: New Hampshire has the lowest single-mother poverty rate, but covering the budget takes 4.4 times its $7.25 minimum wage; Ohio's minimum wage goes further, but 39% of single-mother families are poor.
 
 **Policy checklist.** Beside the group, each state lists seven 2022 facts from the state policy measures: paid family leave, paid sick days, state EITC, state child tax credit, whether the childcare subsidy limit reaches the wage needed, the TANF maximum as a share of the poverty line, and child support passed through. They are shown side by side and **never added up, weighted or grouped**: the index describes conditions and records policies, but does not grade states' policy choices. Tax credit dollars and the minimum wage already reach the cost and pay measures.
 
@@ -195,7 +197,7 @@ The three are only loosely related (rank correlations from −0.21 to 0.09 acros
 | `output/score_county_2022.csv` | Score and band for each county, or the reason it is not placed |
 | `output/score_sensitivity_2022.csv` | Each state's rank under each of the eight alternatives |
 
-**Limits.** Seven places are not grouped because there are no childcare prices for them, so no budget: Arkansas, Indiana, Missouri, New Mexico, Pennsylvania, Vermont and Puerto Rico; their policy checklists are still published. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
+**Limits.** Easier means easier than most states, not easy: in every state with a budget, it is more than single mothers' median income. Seven places are not grouped because there are no childcare prices for them, so no budget: Arkansas, Indiana, Missouri, New Mexico, Pennsylvania, Vermont and Puerto Rico; their policy checklists are still published. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
 
 ### Reliability
 
