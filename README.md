@@ -4,7 +4,7 @@ How well do US counties support single mothers raising children?
 
 The Single Mom Index combines public data on childcare prices, rents, earnings, poverty and state policy to show, county by county, how hard it is for a single mother to support a family. This repository contains the code that downloads the data, cleans it, and calculates the baseline measures.
 
-> **Status:** work in progress. The current version calculates baseline childcare, poverty and housing measures for 2022. Cost of living and additional state policies are planned (see [Roadmap](#roadmap)).
+> **Status:** the 2022 index is complete: childcare, housing, poverty, a basic-needs budget and the wage needed, local minimum wages, state policies, and conditions groups for states and bands for counties. See the [Roadmap](#roadmap) for what has been added.
 
 ---
 
@@ -120,7 +120,7 @@ Rent (2-bedroom), transportation and other necessities are priced as in the infa
 
 ### State policy
 
-Four kinds of state policy shape what a single mother faces beyond prices and wages: paid leave, state tax credits, help with childcare and cash, and whether child support reaches her family while she receives cash aid. `R/05_state_policy.R` puts the 2022 rules beside the state index and budget in `output/state_policy_2022.csv`. These are measures, not yet a score; the combined index comes next.
+Four kinds of state policy shape what a single mother faces beyond prices and wages: paid leave, state tax credits, help with childcare and cash, and whether child support reaches her family while she receives cash aid. `R/05_state_policy.R` puts the 2022 rules beside the state index and budget in `output/state_policy_2022.csv`. These are reference measures. They appear as a checklist beside each state's conditions group and are not scored (see below).
 
 In 2022, 8 states paid family and medical leave benefits, covering a quarter of single-mother families. Twenty-one states kept all the child support collected for families on cash aid; a third of single-mother families live in those states. In 30 of the 45 states with both figures, a family of three lost eligibility for a childcare subsidy before the mother earned enough to cover the basic-needs budget without one.
 
@@ -155,6 +155,49 @@ Each county starts from its state's rate. A regional state rate (New York City a
 The state table keeps `effective_minwage` as the state's own rate and adds `minwage_county_weighted`, the county minimum wage averaged over single-mother families. California's state rate is now $15.00, the rate for employers with 26 or more workers; the FRED series used before gives $14.00, the rate for smaller employers.
 
 **Limits.** Minimum wages apply where people work, not where they live, and many people commute across city lines, so a population average approximates the rate a county's workers face. Smaller employers in some cities could pay less. Cook County's ordinance is counted for unincorporated areas only, because most suburbs opted out. Oregon's Portland metro rate is applied to all of Multnomah, Washington and Clackamas counties, though it covers only the area inside the urban growth boundary. Rates, choices and sources for each place are in `data/sources/minwage/README.md`.
+
+### Conditions groups
+
+**Finding.** In 2022, conditions for single mothers were consistently easier than in most states in Alaska, Delaware, Maryland, Nebraska and Rhode Island, and consistently harder in Alabama, Kentucky, Louisiana, South Carolina and Texas. Nearly half the states (21) are mixed: they do well on one measure and poorly on another, so where they stand depends on which measure counts most. In every state, the basic-needs budget is more than what the typical single mother earns, so "easier" means easier than elsewhere, not easy.
+
+Each state is placed in one of five **conditions groups**, built from three measures:
+
+| Measure | Column | What it captures |
+|---|---|---|
+| Cost | `budget_share_blended` | The basic-needs budget against single mothers' median income |
+| Pay | `wage_needed_to_minwage` | The hourly wage needed to cover the budget, against the minimum wage |
+| Poverty | `pov_rate_single_mom` | Share of single-mother families below the poverty line |
+
+The three are only loosely related (rank correlations from −0.21 to 0.09 across states), so each adds something the others do not. Childcare plus rent is left out because both are already in the budget.
+
+**How groups are set.** `R/06_build_score.R` scales each measure from 0 to 100 among the states (between the 5th and 95th percentiles, so that one unusual place does not compress the rest) and averages the three with equal weight, because there is no evidence that one matters more to a single mother than the others. That score is then recalculated eight other ways: each measure weighted double, each measure dropped, no clipping, and percentile ranks. A state's group depends on where its rank falls across all nine versions:
+
+| Group | Rule | States |
+|---|---|---|
+| Consistently easier than most states | Top third in every version | AK, DE, MD, NE, RI |
+| Leans easier than most states | Top half in every version | AZ, CT, ME, MN, ND, SD, VA |
+| Mixed | Crosses the middle | 21 states, from California to Wyoming |
+| Leans harder than most states | Bottom half in every version | DC, HI, MS, NC, NY, OK, WV |
+| Consistently harder than most states | Bottom third in every version | AL, KY, LA, SC, TX |
+
+**Easier is not easy.** Groups compare states with each other. Even in the five consistently easier states, the basic-needs budget is 117% to 129% of what the typical single mother earns, so a single mother there earning the typical income still falls short of it. The labels say "than most states", and the profile line of every easier state opens by saying the budget is still more than the typical single mother's income.
+
+**Why groups and not a score.** The score is not robust enough to post. Doubling one weight or changing the scaling keeps ranks close (rank correlations of 0.94 to 0.99), but dropping a measure changes them more (0.76 to 0.83), and the middle state's rank spans 17 places across the versions. Fixed bands on the score were no steadier: only 2 of 45 states stay in the same 20-point band in every version. The score, ranks and each version's results are kept in the data files for researchers, not shown as a headline figure.
+
+**Profile line.** Each state has a line, opening for easier states with the reminder that the budget still exceeds the typical single mother's income, saying where it stands on each measure: better than most states (top third), worse than most (bottom third) or near the middle, with the value. For mixed states, this line matters more than the group. New Hampshire and Ohio, for example, both sit in the middle for opposite reasons: New Hampshire has the lowest single-mother poverty rate, but covering the budget takes 4.4 times its $7.25 minimum wage; Ohio's minimum wage goes further, but 39% of single-mother families are poor.
+
+**Policy checklist.** Beside the group, each state lists seven 2022 facts from the state policy measures: paid family leave, paid sick days, state EITC, state child tax credit, whether the childcare subsidy limit reaches the wage needed, the TANF maximum as a share of the poverty line, and child support passed through. They are shown side by side and **never added up, weighted or grouped**: the index describes conditions and records policies, but does not grade states' policy choices. Tax credit dollars and the minimum wage already reach the cost and pay measures.
+
+**Counties** get the same score, scaled across counties, published as one of five relative bands: much harder than most (score below 20), harder than most (20 to 39), near the middle (40 to 59), easier than most (60 to 79) and much easier than most (80 and above). 1,965 of 3,222 counties are placed, covering 87% of single-mother families; 815 are left out because their income estimate is not reliable enough, and 442 because a measure is missing, usually childcare prices. Counties are compared with counties, not with states.
+
+| Output | Contents |
+|---|---|
+| `output/state_profile_2022.csv` | The published view: group, profile line, the three measures and the policy checklist (no score) |
+| `output/score_state_2022.csv` | Score, rank, scaled measures, group and rank range for each state (for researchers) |
+| `output/score_county_2022.csv` | Score and band for each county, or the reason it is not placed |
+| `output/score_sensitivity_2022.csv` | Each state's rank under each of the eight alternatives |
+
+**Limits.** Easier means easier than most states, not easy: in every state with a budget, it is more than single mothers' median income. Seven places are not grouped because there are no childcare prices for them, so no budget: Arkansas, Indiana, Missouri, New Mexico, Pennsylvania, Vermont and Puerto Rico; their policy checklists are still published. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
 
 ### Reliability
 
@@ -253,7 +296,8 @@ single_mom_index/
 │   ├── utils_minwage.R      # helpers: county minimum wage from state, regional and local rates
 │   ├── 03_build_index.R     # joins sources, calculates measures, saves outputs
 │   ├── 04_build_budget.R    # basic-needs budget for a single mother and one infant
-│   └── 05_state_policy.R    # state policy measures beside the state index and budget
+│   ├── 05_state_policy.R    # state policy measures beside the state index and budget
+│   └── 06_build_score.R     # conditions groups, profiles and policy checklist; county bands
 ├── data/
 │   ├── raw/                 # untouched downloads (not tracked in git)
 │   ├── processed/           # cleaned tables (not tracked in git)
@@ -267,6 +311,10 @@ single_mom_index/
     ├── budget_county_2022.csv
     ├── budget_state_2022.csv
     ├── state_policy_2022.csv
+    ├── state_profile_2022.csv
+    ├── score_state_2022.csv
+    ├── score_county_2022.csv
+    ├── score_sensitivity_2022.csv
     └── index_county_2022.gpkg   # county shapes + all measures, for QGIS (created by the scripts; not tracked)
 ```
 
@@ -320,6 +368,7 @@ source("R/02_clean.R")
 source("R/03_build_index.R")
 source("R/04_build_budget.R")   # needs an internet connection: taxes are calculated on NBER's TAXSIM server
 source("R/05_state_policy.R")   # no download; reads the state outputs and data/sources/policy/
+source("R/06_build_score.R")    # no download; reads the outputs above
 ```
 
 Each download is saved to `data/raw/` and skipped on later runs. Delete a file there to download it fresh.
@@ -335,6 +384,8 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 | `output/index_county_2022.gpkg` | The county table with boundaries, ready to open in QGIS or other GIS software |
 | `output/budget_county_2022.csv` | One row per county: budget items, health care under each scenario, taxes and credits, budget share and shortfall, for the infant budget and the blended budget |
 | `output/budget_state_2022.csv` | State summary of the budget, excluding low-reliability counties; county values weighted by number of single-mother families |
+| `output/state_profile_2022.csv` | One row per state: conditions group, profile line, the three measures and the 2022 policy checklist |
+| `output/score_state_2022.csv`, `score_county_2022.csv`, `score_sensitivity_2022.csv` | The underlying score for states and counties (kept for researchers, not posted), county bands, and each state's rank under alternative weights and scaling |
 | `output/state_policy_2022.csv` | One row per state, DC and Puerto Rico: 2022 state policies on paid leave, tax credits, childcare subsidies, TANF and child support, with the subsidy limit compared with the wage needed |
 | `data/processed/ndcp_name_map.csv` | Original and cleaned names of every childcare price variable |
 | `data/processed/fmr_fy2022.rds` | Fair Market Rents, one row per county (`fmr_rows` above 1 marks New England towns combined) |
@@ -371,7 +422,8 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Cost of living: the wage needed to cover the budget~~ (added)
 - ~~State policy: paid leave, state tax credits, childcare subsidies and cash aid, child support pass-through~~ (added as 2022 measures; Medicaid expansion and tax credit dollars are in the budget)
 - ~~Local minimum wages~~ (added: city, county and regional rates for July 1, 2022, averaged over each county's residents)
-- A combined 0 to 100 index score with published weights and a sensitivity analysis
+- ~~A combined 0 to 100 index score with published weights and a sensitivity analysis~~ (built and tested; the score was not robust enough to post, so states are published in five conditions groups set by the sensitivity analysis, with a profile line, and counties in five relative bands; the score stays in the data files)
+- ~~State policy in the index~~ (published as a checklist of 2022 facts beside each state's group, not scored or totaled)
 
 ---
 
