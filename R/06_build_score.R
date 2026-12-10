@@ -5,6 +5,7 @@
 #
 # Three measures, equal weight, each covering something the others do not:
 #   budget_share_blended    basic-needs budget as a share of single mothers' median income
+#                           after taxes and credits
 #                           (what it costs to live there, against what single mothers earn)
 #   wage_needed_to_minwage  hourly wage needed to cover that budget, divided by the minimum
 #                           wage (how far a low-wage job falls short)
@@ -139,7 +140,7 @@ groups <- score_sensitivity |>
 # Profile line: where the state stands on each measure among scored states (top third =
 # better than most, bottom third = worse than most), with the value itself
 describe <- function(m, x) switch(m,
-  budget_share_blended   = sprintf("the basic-needs budget is %d%% of single mothers' median income", round(100 * x)),
+  budget_share_blended   = sprintf("the basic-needs budget is %d%% of single mothers' median income after taxes and credits", round(100 * x)),
   wage_needed_to_minwage = sprintf("covering the budget takes %.1f times the minimum wage", x),
   pov_rate_single_mom    = sprintf("%d%% of single-mother families are below the poverty line", round(100 * x)))
 measure_names <- c(budget_share_blended = "cost", wage_needed_to_minwage = "pay",
@@ -167,7 +168,7 @@ groups <- groups |>
   mutate(profile = if_else(
     conditions_group %in% group_levels[1:2],
     paste0("Easier than most states, but the basic-needs budget is still more than the typical ",
-           "single mother's income. ", profile),
+           "single mother's income after taxes and credits. ", profile),
     profile))
 
 score_state <- score_state |>
