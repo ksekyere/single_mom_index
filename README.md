@@ -17,7 +17,7 @@ All measures are calculated for each US county for 2022.
 | Infant childcare burden | `childcare_share_center_infant` | Annual price of full-time infant center care as a share of median income for single-mother families with children under 18. `1.0` means 100% of income. |
 | Preschool childcare burden | `childcare_share_center_preschool` | Same, for preschool-age center care. |
 | Home-based infant care burden | `childcare_share_home_infant` | Same, for infant care in a family childcare home. |
-| Minimum-wage hours for infant care | `hours_minwage_infant` | Hours of work per week at the state's effective minimum wage needed to pay for full-time infant center care. |
+| Minimum-wage hours for infant care | `hours_minwage_infant` | Hours of work per week at the county minimum wage (see below) needed to pay for full-time infant center care. |
 | Minimum-wage childcare burden | `childcare_share_minwage_infant` | Annual infant center care as a share of full-time, full-year minimum-wage earnings (40 hours × 52 weeks). |
 | Single-mother poverty rate | `pov_rate_single_mom` | Share of single-mother families with related children under 18 below the poverty line. |
 | Prevalence | `share_single_mom` | Single-mother families with own children under 18 as a share of all families. |
@@ -29,8 +29,8 @@ All measures are calculated for each US county for 2022.
 | Rent burden | `rent_share_fmr2` | Annual HUD Fair Market Rent for a 2-bedroom unit as a share of median income for single-mother families with children under 18. |
 | Rent burden category | `rent_burden_fmr2` | HUD's thresholds: not burdened (30% of income or less), burdened (30–50%), severe (over 50%). |
 | Housing wage | `housing_wage_2br` | Hourly wage needed for 2-bedroom Fair Market Rent to take no more than 30% of full-time, full-year earnings (the definition used in the National Low Income Housing Coalition's annual [*Out of Reach*](https://nlihc.org/oor/about) report). |
-| Housing wage vs. minimum wage | `housing_wage_to_minwage` | Housing wage divided by the state's effective minimum wage. |
-| Minimum-wage hours for rent | `hours_minwage_rent` | Hours of work per week at the effective minimum wage needed to pay 2-bedroom Fair Market Rent. |
+| Housing wage vs. minimum wage | `housing_wage_to_minwage` | Housing wage divided by the county minimum wage. |
+| Minimum-wage hours for rent | `hours_minwage_rent` | Hours of work per week at the county minimum wage needed to pay 2-bedroom Fair Market Rent. |
 | Rent burden, ACS rents | `rent_share_acs2` | Same as rent burden, using the ACS median gross rent for 2-bedroom units (what current renters pay) instead of Fair Market Rent. A cross-check. |
 | Childcare plus rent | `childcare_rent_share` | Infant center care plus 2-bedroom Fair Market Rent, as a share of single-mother median income. Above `1.0` means the two together cost more than the typical single mother earns. |
 | Income left after childcare and rent | `income_left_after_childcare_rent` | Single-mother median income minus both costs, in dollars a year. Negative means a shortfall. |
@@ -116,7 +116,7 @@ Rent (2-bedroom), transportation and other necessities are priced as in the infa
 
 ### Wage needed to cover the budget
 
-`wage_needed_blended` is the hourly wage, at full-time, full-year work (2,080 hours), at which a single mother's earnings after taxes and credits cover the blended budget, averaged across family types with the county's weights (`wage_needed_<type>` for each type). Health care is recalculated at those earnings, because Medicaid, CHIP and tax credits fall away as income rises; where that makes a raise leave the family worse off for a stretch, the wage needed is the lowest wage from which every higher wage also covers the budget. Taxes (NBER TAXSIM) and health care are calculated for each state and family type on a grid of earnings in $1,000 steps up to $200,000 and interpolated between steps; child care expenses for the tax credit are entered at the 2022 limits ($3,000 for one child, $6,000 for two), which nearly every county's childcare costs exceed. `wage_needed_to_minwage` divides the wage by the effective minimum wage. Unlike the budget comparisons above, the wage does not depend on the county's median income, so it is available for low-reliability counties too.
+`wage_needed_blended` is the hourly wage, at full-time, full-year work (2,080 hours), at which a single mother's earnings after taxes and credits cover the blended budget, averaged across family types with the county's weights (`wage_needed_<type>` for each type). Health care is recalculated at those earnings, because Medicaid, CHIP and tax credits fall away as income rises; where that makes a raise leave the family worse off for a stretch, the wage needed is the lowest wage from which every higher wage also covers the budget. Taxes (NBER TAXSIM) and health care are calculated for each state and family type on a grid of earnings in $1,000 steps up to $200,000 and interpolated between steps; child care expenses for the tax credit are entered at the 2022 limits ($3,000 for one child, $6,000 for two), which nearly every county's childcare costs exceed. `wage_needed_to_minwage` divides the wage by the county minimum wage. Unlike the budget comparisons above, the wage does not depend on the county's median income, so it is available for low-reliability counties too.
 
 ### State policy
 
@@ -138,6 +138,23 @@ In 2022, 8 states paid family and medical leave benefits, covering a quarter of 
 State summaries in the text are weighted by single-mother families. Sources and caveats for each value are in `data/sources/policy/README.md`.
 
 **Limits.** These describe the rules on the books, not who benefits: leave laws often leave out small employers and new workers, and many families eligible for a childcare subsidy do not get one because funding and waiting lists limit who is served. State EITC and CTC dollars are already counted in the budget through TAXSIM; the columns here show which states have them and how generous they are. The subsidy limit is for a family of three while the blended budget mixes families of two and three; limits for a family of two are lower, so the comparison is more likely to understate than overstate how often eligibility ends first. The subsidy limit is set on countable income, which can differ from earnings. Child support pass-through matters only to families on TANF with support collected for them. City laws (paid sick days in several cities) are not counted. Where TANF or subsidy rules vary within a state, the value is for one area, named in the source table. Puerto Rico appears only in the subsidy limit.
+
+### County minimum wage
+
+The minimum-wage measures use a county minimum wage (`effective_minwage`): the rate in effect on July 1, 2022, including regional state rates and city and county ordinances, averaged over the county's residents. On July 1, 2022, 52 cities and counties had a general minimum wage above their state's (38 of them in California, counting California's large-employer rate of $15.00), and New York and Oregon set different rates for different parts of the state. In those places a minimum-wage worker earned more than the state rate, so measures built on the state rate made childcare and rent look harder to afford than they were.
+
+Each county starts from its state's rate. A regional state rate (New York City and its suburbs, Oregon's Portland metro and nonurban counties) replaces it; a county ordinance (Denver, San Francisco, Montgomery and Howard counties in Maryland) raises it for the whole county. A city ordinance, or a county ordinance for unincorporated areas, raises it for that part of the county, weighted by the part's share of the county's population (Census Bureau population estimates for July 1, 2022). Where several rates apply by employer size, the rate for larger employers is used, as for the state rates.
+
+| Measure | Column | Definition |
+|---|---|---|
+| County minimum wage | `effective_minwage` | Minimum wage in effect on July 1, 2022, averaged over the county's residents. Used by every minimum-wage measure. |
+| State minimum wage | `state_minwage_effective` | The state's own rate (at least the federal $7.25) |
+| Share with a local rate | `local_minwage_share` | Share of the county's residents where a local or regional rate above the state's applies |
+| Places | `local_minwage_places` | Cities and unincorporated areas with their own rate in the county |
+
+The state table keeps `effective_minwage` as the state's own rate and adds `minwage_county_weighted`, the county minimum wage averaged over single-mother families. California's state rate is now $15.00, the rate for employers with 26 or more workers; the FRED series used before gives $14.00, the rate for smaller employers.
+
+**Limits.** Minimum wages apply where people work, not where they live, and many people commute across city lines, so a population average approximates the rate a county's workers face. Smaller employers in some cities could pay less. Cook County's ordinance is counted for unincorporated areas only, because most suburbs opted out. Oregon's Portland metro rate is applied to all of Multnomah, Washington and Clackamas counties, though it covers only the area inside the urban growth boundary. Rates, choices and sources for each place are in `data/sources/minwage/README.md`.
 
 ### Reliability
 
@@ -189,7 +206,9 @@ Summaries and maps should treat `low` counties with caution (for example, hatch 
 | Childcare subsidy income limits | Urban Institute for HHS, [CCDF Policies Database Book of Tables](https://ccdf.urban.org/sites/default/files/CCDF%20Policies%20Database%202022%20Book%20of%20Tables%20(final).pdf), Table 14 | October 1, 2022 | State |
 | TANF maximum benefits | [Center on Budget and Policy Priorities](https://www.cbpp.org/research/family-income-support/tanf-benefits-remain-low-despite-recent-increases-in-some-states) | July 2022 | State |
 | Child support pass-through | [Center on Budget and Policy Priorities](https://www.cbpp.org/research/income-security/state-child-support-pass-through-and-distribution-policies), set to 2022 with state effective dates | 2022 | State |
-| State minimum wage | US Department of Labor, via [FRED](https://fred.stlouisfed.org/series/STTMINWGFG) (series `STTMINWG` + state code) | 2022 | State |
+| State minimum wage | US Department of Labor, via [FRED](https://fred.stlouisfed.org/series/STTMINWGFG) (series `STTMINWG` + state code); California from [California DIR](https://www.dir.ca.gov/IWC/MW-2022.pdf) | 2022 | State |
+| Local and regional minimum wages | [UC Berkeley Labor Center](https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/), [Economic Policy Institute](https://www.epi.org/chart/local-minimum-wage-increases-2022/), and city, county and state labor agencies (listed in `data/sources/minwage/`) | July 1, 2022 | City, county, region |
+| City and county populations | US Census Bureau, [subcounty population estimates](https://www.census.gov/data/datasets/time-series/demo/popest/2020s-total-cities-and-towns.html) (SUB-EST2022) | July 1, 2022 | Place by county |
 
 The 2022 study year lines up the most recent childcare price data with the 2018–2022 ACS 5-year estimates. ACS income figures are in 2022 inflation-adjusted dollars.
 
@@ -231,6 +250,7 @@ single_mom_index/
 │   ├── utils_housing.R      # helpers: cleans HUD Fair Market Rents and Small Area rents, calculates housing measures
 │   ├── utils_connecticut.R  # helpers: links Connecticut's old counties to its 2022 planning regions
 │   ├── utils_budget.R       # helpers: prices, food, health care scenarios, taxes for the budget
+│   ├── utils_minwage.R      # helpers: county minimum wage from state, regional and local rates
 │   ├── 03_build_index.R     # joins sources, calculates measures, saves outputs
 │   ├── 04_build_budget.R    # basic-needs budget for a single mother and one infant
 │   └── 05_state_policy.R    # state policy measures beside the state index and budget
@@ -239,6 +259,7 @@ single_mom_index/
 │   ├── processed/           # cleaned tables (not tracked in git)
 │   └── sources/             # reference tables entered by hand, with their sources (tracked)
 │       ├── budget/          #   for the basic-needs budget
+│       ├── minwage/         #   local and regional minimum wages, 2022
 │       └── policy/          #   state policy, 2022
 └── output/                  # county and state tables are tracked
     ├── index_county_2022.csv
@@ -336,7 +357,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - **Budget items come from different geographies.** Rent and child care are county figures; food prices are metro-area or state figures; transportation uses metro-area or regional standards; health premiums and out-of-pocket costs are state and national averages. Puerto Rico has no food price level, IRS standard or marketplace, so its budget is blank.
 - **Health care at the median.** Coverage depends on income, so the scenarios describe the typical single mother in each county. A county can show no coverage gap while its poorer mothers fall into it. Some states have their own premium age curves or community rating (New York and Vermont), and New York and Minnesota run Basic Health Programs with lower premiums than the marketplace; the budget uses the federal default age curve and marketplace rules everywhere. The coverage-gap cost is the full premium she would need to pay to be insured; many mothers in the gap go uninsured instead.
 - **One earner, full-time all year.** The wage needed assumes the mother works 2,080 hours a year and has no other income, such as child support or SNAP, which the budget does not count either.
-- **Minimum wage is state-level.** City and county minimum wages (often higher) are not yet included.
+- **Local minimum wages are averaged by where people live.** See the limits under County minimum wage.
 - **Download blocks.** Government sites occasionally block scripted downloads. If `01_download.R` fails on the childcare file, download it in a browser from the DOL page linked above and save it as `data/raw/ndcp_2008_2022.xlsx`; the script will use your copy. The same applies to the HUD file: save `FY22_FMRs_revised.xlsx` as `data/raw/hud_fmr_fy2022.xlsx`, and the FY2022 Small Area file as `data/raw/hud_safmr_fy2022.xlsx`.
 
 ---
@@ -349,7 +370,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Cost of living: a budget blended across family types for each county~~ (added, weighted by the ACS counts of single-mother families with children under 6 only, 6 to 17 only, and both)
 - ~~Cost of living: the wage needed to cover the budget~~ (added)
 - ~~State policy: paid leave, state tax credits, childcare subsidies and cash aid, child support pass-through~~ (added as 2022 measures; Medicaid expansion and tax credit dollars are in the budget)
-- Local minimum wages
+- ~~Local minimum wages~~ (added: city, county and regional rates for July 1, 2022, averaged over each county's residents)
 - A combined 0 to 100 index score with published weights and a sensitivity analysis
 
 ---

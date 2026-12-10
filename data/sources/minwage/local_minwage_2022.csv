@@ -1,0 +1,85 @@
+state,scope,area,geoid,rate,effective_date,applies_to,source,note
+CA,state,California,06,15.0,2022-01-01,Employers with 26 or more employees ($14.00 for 25 or fewer),https://www.dir.ca.gov/IWC/MW-2022.pdf,"Replaces the FRED/DOL value of $14.00, which is the small-employer rate"
+CA,place,Alameda city,,15.75,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Belmont city,,16.2,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Berkeley city,,16.99,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Burlingame city,,15.6,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Cupertino city,,16.4,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Daly City city,,15.53,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,East Palo Alto city,,15.6,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,El Cerrito city,,16.37,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Emeryville city,,17.68,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Foster City city,,15.75,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Fremont city,,16.0,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Half Moon Bay city,,15.56,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Hayward city,,15.56,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,$14.52 for 25 or fewer employees
+CA,place,Los Altos city,,16.4,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Los Angeles city,,16.04,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Malibu city,,15.96,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Menlo Park city,,15.75,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Milpitas city,,16.4,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Mountain View city,,17.1,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Novato city,,15.53,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,"Rate for 26 to 99 employees; $15.77 for 100 or more, $15.00 for 25 or fewer"
+CA,place,Oakland city,,15.06,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Palo Alto city,,16.45,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Pasadena city,,16.11,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Petaluma city,,15.85,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Redwood City city,,16.2,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Richmond city,,15.54,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,San Carlos city,,15.77,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,San Diego city,,15.0,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,San Jose city,,16.2,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,San Leandro city,,15.0,2020-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,San Mateo city,,16.2,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Santa Clara city,,16.4,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Santa Monica city,,15.96,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Santa Rosa city,,15.85,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Sonoma city,,16.0,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,$15.00 for 25 or fewer employees
+CA,place,South San Francisco city,,15.8,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,Sunnyvale city,,17.1,2022-01-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,
+CA,place,West Hollywood city,,16.5,2022-07-01,All employers unless noted,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,$16.00 for 49 or fewer employees
+CA,county,San Francisco County,06075,16.99,2022-07-01,All employers,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,City and county of San Francisco
+CA,county_balance,Los Angeles County,06037,15.96,2022-07-01,All employers,https://laborcenter.berkeley.edu/california-city-and-county-minimum-wage-rates-archive/,Unincorporated areas only
+AZ,place,Flagstaff city,,15.5,2022-01-01,All employers,https://www.epi.org/chart/local-minimum-wage-increases-2022/,
+AZ,place,Tucson city,,13.0,2022-04-01,All employers,https://www.tucsonaz.gov/Departments/Business-Services-Department/Tucson-Minimum-Wage-Act,
+CO,county,Denver County,08031,15.87,2022-01-01,All employers,https://CDLE.colorado.gov/sites/cdle/files/Local_Min_Wage_Report_2023_1.pdf,City and county of Denver
+IL,place,Chicago city,,15.4,2022-07-01,Employers with 21 or more employees ($14.50 for 4 to 20),https://www.epi.org/chart/july-2022-mw-increases-table-2-16-cities-and-counties-increased-their-minimum-wage-july-1st-2022/,
+IL,county_balance,Cook County,17031,13.35,2022-07-01,All employers,https://www.epi.org/chart/july-2022-mw-increases-table-2-16-cities-and-counties-increased-their-minimum-wage-july-1st-2022/,"Counted for unincorporated areas only. The ordinance also covers suburbs that did not opt out, but most opted out and the list changes (https://www.cookcountyil.gov/service/minimum-wage-ordinance-and-regulations)"
+ME,place,Portland city,,13.0,2022-01-01,All employers,https://www.epi.org/chart/local-minimum-wage-increases-2022/,
+ME,place,Rockland city,,13.0,2022-01-01,Employers with 25 or more employees,https://penbaypilot.com/node/138640,Ordinance approved by voters in November 2020; state rate applies to smaller employers
+MD,county,Montgomery County,24031,15.65,2022-07-01,"Employers with 51 or more employees ($14.50 for 11 to 50, $14.00 for 10 or fewer)",https://www.epi.org/chart/july-2022-mw-increases-table-2-16-cities-and-counties-increased-their-minimum-wage-july-1st-2022/,
+MD,county,Howard County,24027,14.0,2022-04-01,Employers with 15 or more employees ($12.50 for smaller),https://howardcountymd.gov/finance/minimum-wage,
+MN,place,Minneapolis city,,15.0,2022-07-01,Employers with more than 100 employees ($13.50 for 100 or fewer),https://www.minneapolismn.gov/media/-www-content-assets/documents/Minimum-Wage-FAQs.pdf,
+MN,place,St. Paul city,,13.5,2022-07-01,"Employers with 101 to 10,000 employees ($15.00 above 10,000; $12.00 for 6 to 100)",https://www.stpaul.gov/departments/human-rights-equal-economic-opportunity/labor-standards-enforcement-and-education/minimum-wage/minimum-wage-employer-resources,
+NM,place,Santa Fe city,,12.95,2022-03-01,All employers,https://santafenm.gov/news/living-wage-increases-march-1,
+NM,county_balance,Santa Fe County,35049,12.95,2022-03-01,All employers,https://www.littler.com/publication-press/publication/us-minimum-wage-tipped-and-exempt-employee-pay-increases-will-heat,"Unincorporated areas (outside Santa Fe, Española and Edgewood; https://www.santafecountynm.gov/livingwage)"
+WA,place,Seattle city,,17.27,2022-01-01,"Employers with 501 or more employees, and smaller employers not counting tips or medical benefits",https://www.seattle.gov/documents/departments/laborstandards/2022%20ols%20mw%20factsheet%20final.pdf,Small employers counting tips or medical benefits could pay $15.75
+NY,region,Bronx County,36005,15.0,2019-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,New York City; the state rate elsewhere upstate is $13.20
+NY,region,Kings County,36047,15.0,2019-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,New York City; the state rate elsewhere upstate is $13.20
+NY,region,New York County,36061,15.0,2019-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,New York City; the state rate elsewhere upstate is $13.20
+NY,region,Queens County,36081,15.0,2019-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,New York City; the state rate elsewhere upstate is $13.20
+NY,region,Richmond County,36085,15.0,2019-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,New York City; the state rate elsewhere upstate is $13.20
+NY,region,Nassau County,36059,15.0,2021-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,Long Island and Westchester
+NY,region,Suffolk County,36103,15.0,2021-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,Long Island and Westchester
+NY,region,Westchester County,36119,15.0,2021-12-31,All employers,https://dol.ny.gov/history-minimum-wage-new-york-state,Long Island and Westchester
+OR,region,Multnomah County,41051,14.75,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,"Portland metro rate, which applies inside the urban growth boundary; applied here to the whole county"
+OR,region,Washington County,41067,14.75,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,"Portland metro rate, which applies inside the urban growth boundary; applied here to the whole county"
+OR,region,Clackamas County,41005,14.75,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,"Portland metro rate, which applies inside the urban growth boundary; applied here to the whole county"
+OR,region,Baker County,41001,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Coos County,41011,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Crook County,41013,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Curry County,41015,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Douglas County,41019,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Gilliam County,41021,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Grant County,41023,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Harney County,41025,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Jefferson County,41031,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Klamath County,41035,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Lake County,41037,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Malheur County,41045,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Morrow County,41049,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Sherman County,41055,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Umatilla County,41059,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Union County,41061,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Wallowa County,41063,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)
+OR,region,Wheeler County,41069,12.5,2022-07-01,All employers,https://www.oregon.gov/boli/workers/pages/minimum-wage-schedule.aspx,Nonurban county (ORS 653.026)

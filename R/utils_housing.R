@@ -225,7 +225,7 @@ county_safmr <- function(safmr, rel_path, zcta_renters, area_codes, ct_xwalk = N
 # Expects these columns (made in 03_build_index.R):
 #   income, income_moe               median income of single-mother families with children under 18
 #   annual_center_infant             annual price of infant center care
-#   effective_minwage                state effective minimum wage
+#   effective_minwage                county minimum wage (state rate adjusted for local rates)
 #   fmr_2                            HUD Fair Market Rent, 2 bedrooms (monthly)
 #   median_rent_2brE / _2brM         ACS median gross rent, 2 bedrooms (monthly) and its MOE
 #   owner_single_mom_kidsE/M, renter_single_mom_kidsE/M   ACS B25115
