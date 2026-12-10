@@ -16,6 +16,7 @@ library(sf)
 source(here("R", "utils_ndcp_names.R"))
 source(here("R", "utils_housing.R"))
 source(here("R", "utils_connecticut.R"))
+source(here("R", "utils_minwage.R"))
 
 raw_dir  <- here("data", "raw")
 proc_dir <- here("data", "processed")
@@ -113,7 +114,29 @@ minwage <- tibble(state = mw$states) |>
   ) |>
   left_join(state_lookup, by = "state")
 
+# Hand-entered rates for 2022 (data/sources/minwage/README.md): a state row replaces the FRED
+# value (California: FRED gives the small-employer rate), the rest are regional and local rates
+local_minwage <- read.csv(here("data", "sources", "minwage", "local_minwage_2022.csv"),
+                          colClasses = c(geoid = "character"))
+state_override <- local_minwage |> filter(scope == "state") |> select(state, override = rate)
+minwage <- minwage |>
+  left_join(state_override, by = "state") |>
+  mutate(effective_minwage = coalesce(override, effective_minwage)) |>
+  select(-override)
+
 saveRDS(minwage, file.path(proc_dir, "minwage_2022.rds"))
+
+# County minimum wage: state rate adjusted for regional and local rates, weighted by population
+subcounty_pop <- read_subcounty_pop(file.path(raw_dir, "census_subcounty_est2022.csv"))
+minwage_county <- build_county_minwage(
+  counties    = distinct(as_tibble(if (inherits(acs, "sf")) st_drop_geometry(acs) else acs), GEOID, state, state_name),
+  state_rates = minwage,
+  local       = local_minwage,
+  pop         = subcounty_pop
+)
+saveRDS(minwage_county, file.path(proc_dir, "minwage_county_2022.rds"))
+message("County minimum wage: ", sum(minwage_county$local_minwage_share > 0, na.rm = TRUE),
+        " counties with a local or regional rate above the state's")
 
 message("Cleaned: ", nrow(childcare), " childcare counties, ",
         nrow(acs), " ACS counties, ", nrow(fmr), " Fair Market Rent counties (",

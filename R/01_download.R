@@ -198,6 +198,26 @@ if (!file.exists(minwage_file)) {
   saveRDS(list(state = state_mw, federal = federal_mw, states = states), minwage_file)
 }
 
+# ---- City and county populations, to weight local minimum wages --------------
+# Census Bureau subcounty estimates, Vintage 2022 (July 1, 2022 populations of incorporated
+# places, split by county, and of counties). No API key needed.
+subcounty_file <- file.path(raw_dir, "census_subcounty_est2022.csv")
+if (!file.exists(subcounty_file)) {
+  tryCatch(
+    download_file_once(
+      url      = "https://www2.census.gov/programs-surveys/popest/datasets/2020-2022/cities/totals/sub-est2022.csv",
+      filename = "census_subcounty_est2022.csv"
+    ),
+    error = function(e) {
+      if (file.exists(subcounty_file)) file.remove(subcounty_file)
+      message("Could not download the Census subcounty population file (", conditionMessage(e), ").\n",
+              "Download sub-est2022.csv (Incorporated Places and Minor Civil Divisions dataset) from ",
+              "https://www.census.gov/data/datasets/time-series/demo/popest/2020s-total-cities-and-towns.html ",
+              "and save it as ", subcounty_file)
+    }
+  )
+}
+
 # ---- Basic-needs budget (04_build_budget.R) ----------------------------------
 # Each file is downloaded once. If a site blocks the download, the message says where to get
 # the file by hand and what to name it.

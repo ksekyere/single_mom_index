@@ -10,6 +10,9 @@
 #   rent_share_fmr2        HUD 2-bedroom Fair Market Rent as a share of single-mother median income
 #   housing_wage_2br       hourly wage needed to afford that rent at 30% of income
 #   childcare_rent_share   infant center care plus 2-bedroom rent as a share of income
+#   effective_minwage      county minimum wage, July 1, 2022: the state rate adjusted for
+#                          regional, county and city rates, averaged over residents
+#                          (utils_minwage.R); used by every minimum-wage measure
 #   *_safmr2               the same rent measures using HUD Small Area Fair Market Rents
 #                          (ZIP-code rents averaged to each metro county; county FMR elsewhere)
 #   (rent and tenure measures are calculated in utils_housing.R)
@@ -31,6 +34,7 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 acs       <- readRDS(file.path(proc_dir, "acs5_2022_single_mom_county.rds"))
 childcare <- readRDS(file.path(proc_dir, "childcare_2022.rds"))
 minwage   <- readRDS(file.path(proc_dir, "minwage_2022.rds"))
+minwage_county <- readRDS(file.path(proc_dir, "minwage_county_2022.rds"))
 fmr       <- readRDS(file.path(proc_dir, "fmr_fy2022.rds"))
 safmr     <- readRDS(file.path(proc_dir, "safmr_fy2022_county.rds"))
 acs_housing <- readRDS(file.path(proc_dir, "acs5_2022_housing_county.rds"))
@@ -55,7 +59,11 @@ if (length(missing_cols) > 0) {
 # ---- Join --------------------------------------------------------------------
 index_base <- acs |>
   left_join(select(childcare, GEOID, starts_with("price_")), by = "GEOID") |>
-  left_join(select(minwage, state, effective_minwage, no_state_minimum), by = "state") |>
+  left_join(select(minwage, state, no_state_minimum), by = "state") |>
+  # County minimum wage: state rate adjusted for regional, county and city rates (utils_minwage.R)
+  left_join(minwage_county, by = "GEOID") |>
+  mutate(effective_minwage = county_minwage) |>
+  select(-county_minwage) |>
   left_join(select(fmr, GEOID, fmr_0:fmr_4, fmr_area, fmr_rows), by = "GEOID") |>
   left_join(select(safmr, GEOID, safmr_0:safmr_4, safmr_zctas, safmr_coverage), by = "GEOID") |>
   left_join(acs_housing, by = "GEOID")
@@ -216,7 +224,11 @@ state_summary <- index |>
     share_counties_small_area  = mean(rent_source_safmr == "Small Area FMR"),
     renter_share_single_mom    = sum(renter_single_mom_kidsE, na.rm = TRUE) /
                                  sum(single_mom_households_kidsE, na.rm = TRUE),
-    effective_minwage          = first(effective_minwage),
+    # County minimum wage averaged over single-mother families (computed before the state rate
+    # below, which reuses the name effective_minwage)
+    minwage_county_weighted    = weighted.mean(effective_minwage, single_mom_kids_under_18E, na.rm = TRUE),
+    local_minwage_share        = weighted.mean(local_minwage_share, single_mom_kids_under_18E, na.rm = TRUE),
+    effective_minwage          = first(state_minwage_effective),   # the state's own rate
     .groups = "drop"
   ) |>
   arrange(desc(childcare_share_center_infant))
