@@ -213,14 +213,22 @@ if (!file.exists(cpi_file)) {
       transmute(date, series_id, value)
   }
   from_bls <- function(sid) {
-    res <- jsonlite::fromJSON(paste0("https://api.bls.gov/publicAPI/v1/timeseries/data/", sid,
-                                     "?startyear=2015&endyear=2022"))
-    if (!identical(res$status, "REQUEST_SUCCEEDED")) stop(paste(res$message, collapse = " "))
+    # The year range has to be sent as a POST request; a plain GET returns only the latest years
+    r <- httr::POST("https://api.bls.gov/publicAPI/v1/timeseries/data/",
+                    body = list(seriesid = list(sid), startyear = "2015", endyear = "2022"),
+                    encode = "json")
+    res <- jsonlite::fromJSON(httr::content(r, as = "text", encoding = "UTF-8"))
+    if (!identical(res$status, "REQUEST_SUCCEEDED")) stop(paste(unlist(res$message), collapse = " "))
     d <- res$Results$series$data[[1]]
     d <- d[grepl("^M(0[1-9]|1[0-2])$", d$period), ]
     # BLS marks months it could not collect with "-": keep them as missing, without a warning
     data.frame(date = as.Date(paste0(d$year, "-", substr(d$period, 2, 3), "-01")),
                series_id = sid, value = suppressWarnings(as.numeric(d$value)))
+  }
+  # A download only counts if it covers the years 02_clean.R needs
+  covers_years <- function(d) {
+    ok <- d[!is.na(d$value), ]
+    all(2019:2022 %in% as.integer(format(ok$date, "%Y")))
   }
   attempts <- list(
     list(src = "FRED", sid = "CUUR0000SEEB03", fn = from_fred),
@@ -232,6 +240,10 @@ if (!file.exists(cpi_file)) {
     cpi <- tryCatch(a$fn(a$sid), error = function(e) {
       message(a$src, " ", a$sid, " failed: ", conditionMessage(e)); NULL
     })
+    if (!is.null(cpi) && nrow(cpi) > 0 && !covers_years(cpi)) {
+      message(a$src, " ", a$sid, " failed: the download does not cover 2019-2022")
+      cpi <- NULL
+    }
     if (!is.null(cpi) && nrow(cpi) > 0) {
       message("Childcare price index: ", a$sid, " from ", a$src)
       break
