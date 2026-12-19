@@ -12,7 +12,7 @@ The Single Mom Index combines public data on childcare prices, rents, earnings, 
 
 All measures are calculated for each US county for 2022.
 
-**Childcare price year.** Childcare prices are the National Database of Childcare Prices (NDCP) figures for 2022. Where a county has no 2022 price, the latest price from 2019–2021 (the same collection cycle) is used, brought up to 2022 dollars with the Bureau of Labor Statistics consumer price index for day care and preschool (annual averages of the months published, via FRED or the BLS public API; BLS left some months blank, as in 2020). In the 2022 data this fills Arkansas and Vermont (last reported 2021) and Missouri and Pennsylvania (last reported 2020). The column `childcare_price_year` records the year used for each county, and each state's profile line says when its prices are from before 2022. Indiana and New Mexico have no NDCP prices in any year and remain without a budget. Adjusting with a national price index assumes prices in these states rose at the national rate; a state's own market rate survey may differ.
+**Childcare price year.** Childcare prices are the National Database of Childcare Prices (NDCP) figures for 2022. Where a county has no 2022 price, the latest price from 2019–2021 (the same collection cycle) is used, brought up to 2022 dollars with the Bureau of Labor Statistics consumer price index for day care and preschool (annual averages of the months published, via FRED or the BLS public API; BLS left some months blank, as in 2020). In the 2022 data this fills Arkansas (68 counties) and Vermont (14) from 2021, Pennsylvania (67) and Missouri (7) from 2020, Puerto Rico (78 municipios) from 2021, and a few counties in Alaska, Illinois and Wyoming from 2019–2021. The column `childcare_price_year` records the year used for each county, and each state's profile line says when its prices are from before 2022. Indiana and New Mexico have no NDCP prices in any year and remain without a budget. Missouri has prices for only 7 counties in any year, too few to group the state (see "Conditions groups"). Adjusting with a national price index assumes prices in these states rose at the national rate; a state's own market rate survey may differ.
 
 | Measure | Column | Definition |
 |---|---|---|
@@ -170,27 +170,28 @@ Each state is placed in one of five **conditions groups**, built from three meas
 | Pay | `wage_needed_to_minwage` | The hourly wage needed to cover the budget, against the minimum wage |
 | Poverty | `pov_rate_single_mom` | Share of single-mother families below the poverty line |
 
-The three are only loosely related (rank correlations from −0.21 to 0.09 across states), so each adds something the others do not. Childcare plus rent is left out because both are already in the budget.
+The three are only loosely related (rank correlations from −0.15 to 0.07 across states), so each adds something the others do not. Childcare plus rent is left out because both are already in the budget.
 
 **How groups are set.** `R/06_build_score.R` scales each measure from 0 to 100 among the states (between the 5th and 95th percentiles, so that one unusual place does not compress the rest) and averages the three with equal weight, because there is no evidence that one matters more to a single mother than the others. That score is then recalculated eight other ways: each measure weighted double, each measure dropped, no clipping, and percentile ranks. A state's group depends on where its rank falls across all nine versions:
 
 | Group | Rule | States |
 |---|---|---|
-| Consistently easier than most states | Top third in every version | AK, DE, MD, NE, RI |
-| Leans easier than most states | Top half in every version | AZ, CT, ME, MN, ND, SD, VA |
-| Mixed | Crosses the middle | 21 states, from California to Wyoming |
-| Leans harder than most states | Bottom half in every version | DC, HI, MS, NC, NY, OK, WV |
-| Consistently harder than most states | Bottom third in every version | AL, KY, LA, SC, TX |
+| Consistently easier than most states | Top third in every version | AK, DE, MN, NE, RI |
+| Leans easier than most states | Top half in every version | AZ, CT, MD, ME, ND, SD, VA, VT |
+| Mixed | Crosses the middle | 23 states, from Arkansas to Wyoming |
+| Leans harder than most states | Bottom half in every version | DC, MS, NC, NY, OK, WV |
+| Consistently harder than most states | Bottom third in every version | AL, KY, LA, PA, SC, TX |
+| Not grouped | No basic-needs budget, or childcare prices for too few families | IN, MO, NM, PR |
 
-**Easier is not easy.** Groups compare states with each other. Even in the five consistently easier states, the basic-needs budget is 117% to 129% of the typical single mother's income after taxes and credits, so a single mother there with the typical income still falls short of it. The labels say "than most states", and the profile line of every easier state opens by saying the budget is still more than the typical single mother's income after taxes and credits.
+**Easier is not easy.** Groups compare states with each other. Even in the five consistently easier states, the basic-needs budget is 117% to 128% of the typical single mother's income after taxes and credits, so a single mother there with the typical income still falls short of it. The labels say "than most states", and the profile line of every easier state opens by saying the budget is still more than the typical single mother's income after taxes and credits.
 
-**Why groups and not a score.** The score is not robust enough to post. Doubling one weight or changing the scaling keeps ranks close (rank correlations of 0.94 to 0.99), but dropping a measure changes them more (0.76 to 0.83), and the middle state's rank spans 17 places across the versions. Fixed bands on the score were no steadier: only 2 of 45 states stay in the same 20-point band in every version. The score, ranks and each version's results are kept in the data files for researchers, not shown as a headline figure.
+**Why groups and not a score.** The score is not robust enough to post. Doubling one weight or changing the scaling keeps ranks close (rank correlations of 0.93 to 0.99), but dropping a measure changes them more (0.77 to 0.82), and the middle state's rank spans 14 places across the versions. Fixed bands on the score were no steadier: only 2 of 48 states stay in the same 20-point band in every version. The score, ranks and each version's results are kept in the data files for researchers, not shown as a headline figure.
 
 **Profile line.** Each state has a line, opening for easier states with the reminder that the budget still exceeds the typical single mother's income, saying where it stands on each measure: better than most states (top third), worse than most (bottom third) or near the middle, with the value. For mixed states, this line matters more than the group. New Hampshire and Ohio, for example, both sit in the middle for opposite reasons: New Hampshire has the lowest single-mother poverty rate, but covering the budget takes 4.4 times its $7.25 minimum wage; Ohio's minimum wage goes further, but 39% of single-mother families are poor.
 
 **Policy checklist.** Beside the group, each state lists seven 2022 facts from the state policy measures: paid family leave, paid sick days, state EITC, state child tax credit, whether the childcare subsidy limit reaches the wage needed, the TANF maximum as a share of the poverty line, and child support passed through. They are shown side by side and **never added up, weighted or grouped**: the index describes conditions and records policies, but does not grade states' policy choices. Tax credit dollars and the minimum wage already reach the cost and pay measures.
 
-**Counties** get the same score, scaled across counties, published as one of five relative bands: much harder than most (score below 20), harder than most (20 to 39), near the middle (40 to 59), easier than most (60 to 79) and much easier than most (80 and above). 1,965 of 3,222 counties are placed, covering 87% of single-mother families; 815 are left out because their income estimate is not reliable enough, and 442 because a measure is missing, usually childcare prices. Counties are compared with counties, not with states.
+**Counties** get the same score, scaled across counties, published as one of five relative bands: much harder than most (score below 20), harder than most (20 to 39), near the middle (40 to 59), easier than most (60 to 79) and much easier than most (80 and above). 2,114 of 3,222 counties are placed, covering 93% of single-mother families; 815 are left out because their income estimate is not reliable enough, and 293 because a measure is missing, usually childcare prices. Counties are compared with counties, not with states.
 
 | Output | Contents |
 |---|---|
@@ -199,7 +200,7 @@ The three are only loosely related (rank correlations from −0.21 to 0.09 acros
 | `output/score_county_2022.csv` | Score and band for each county, or the reason it is not placed |
 | `output/score_sensitivity_2022.csv` | Each state's rank under each of the eight alternatives |
 
-**Limits.** Easier means easier than most states, not easy: in every state with a budget, it is more than single mothers' median income after taxes and credits. Places without a basic-needs budget are not grouped: Indiana and New Mexico have no childcare prices in any year, and any other place the run cannot price is listed in `output/state_profile_2022.csv`; their policy checklists are still published. Arkansas, Missouri, Pennsylvania and Vermont are grouped on childcare prices from 2020 or 2021, adjusted to 2022 dollars, and their profile lines say so. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
+**Limits.** Easier means easier than most states, not easy: in every state with a budget, it is more than single mothers' median income after taxes and credits. Four places are not grouped, and their policy checklists are still published: Indiana and New Mexico have no childcare prices in any year; Puerto Rico has childcare prices (2021) but no basic-needs budget, because the budget's health and tax costs are not modeled there; and Missouri has prices for only 7 of its 115 counties, home to 58% of its single-mother families. A state is grouped only when childcare prices cover at least 75% of its single-mother families (`childcare_family_coverage`); every grouped state is at 84% or more. Arkansas, Pennsylvania and Vermont are grouped on childcare prices from 2020 or 2021, adjusted to 2022 dollars, and their profile lines say so. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
 
 ### Reliability
 
@@ -427,7 +428,7 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Local minimum wages~~ (added: city, county and regional rates for July 1, 2022, averaged over each county's residents)
 - ~~A combined 0 to 100 index score with published weights and a sensitivity analysis~~ (built and tested; the score was not robust enough to post, so states are published in five conditions groups set by the sensitivity analysis, with a profile line, and counties in five relative bands; the score stays in the data files)
 - ~~State policy in the index~~ (published as a checklist of 2022 facts beside each state's group, not scored or totaled)
-- ~~Childcare prices for states missing 2022 data~~ (latest 2019–2021 price, adjusted to 2022 dollars; Arkansas, Missouri, Pennsylvania and Vermont now grouped)
+- ~~Childcare prices for states missing 2022 data~~ (latest 2019–2021 price, adjusted to 2022 dollars; Arkansas, Pennsylvania and Vermont now grouped; Missouri not grouped, with prices for only 7 counties)
 - Childcare prices for Indiana and New Mexico, which have no NDCP data: possible sources are each state's own market rate survey or cost study
 
 ---
