@@ -12,6 +12,8 @@ The Single Mom Index combines public data on childcare prices, rents, earnings, 
 
 All measures are calculated for each US county for 2022.
 
+**Childcare price year.** Childcare prices are the National Database of Childcare Prices (NDCP) figures for 2022. Where a county has no 2022 price, the latest price from 2019–2021 (the same collection cycle) is used, brought up to 2022 dollars with the Bureau of Labor Statistics consumer price index for day care and preschool (annual averages, via FRED). In the 2022 data this fills Arkansas and Vermont (last reported 2021) and Missouri and Pennsylvania (last reported 2020). The column `childcare_price_year` records the year used for each county, and each state's profile line says when its prices are from before 2022. Indiana and New Mexico have no NDCP prices in any year and remain without a budget. Adjusting with a national price index assumes prices in these states rose at the national rate; a state's own market rate survey may differ.
+
 | Measure | Column | Definition |
 |---|---|---|
 | Infant childcare burden | `childcare_share_center_infant` | Annual price of full-time infant center care as a share of median income for single-mother families with children under 18. `1.0` means 100% of income. |
@@ -197,7 +199,7 @@ The three are only loosely related (rank correlations from −0.21 to 0.09 acros
 | `output/score_county_2022.csv` | Score and band for each county, or the reason it is not placed |
 | `output/score_sensitivity_2022.csv` | Each state's rank under each of the eight alternatives |
 
-**Limits.** Easier means easier than most states, not easy: in every state with a budget, it is more than single mothers' median income after taxes and credits. Seven places are not grouped because there are no childcare prices for them, so no budget: Arkansas, Indiana, Missouri, New Mexico, Pennsylvania, Vermont and Puerto Rico; their policy checklists are still published. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
+**Limits.** Easier means easier than most states, not easy: in every state with a budget, it is more than single mothers' median income after taxes and credits. Places without a basic-needs budget are not grouped: Indiana and New Mexico have no childcare prices in any year, and any other place the run cannot price is listed in `output/state_profile_2022.csv`; their policy checklists are still published. Arkansas, Missouri, Pennsylvania and Vermont are grouped on childcare prices from 2020 or 2021, adjusted to 2022 dollars, and their profile lines say so. Groups compare states with each other in 2022. They describe differences between places, not their causes, and a state's group is not evidence that its policies made conditions easier or harder. The pay measure rises where the minimum wage is low, so it reflects that state choice as well as costs. Poverty is measured against the federal poverty line, which is the same everywhere, including Puerto Rico, though prices are not.
 
 ### Reliability
 
@@ -221,7 +223,8 @@ Summaries and maps should treat `low` counties with caution (for example, hatch 
 
 | Data | Source | Years | Geography |
 |---|---|---|---|
-| Childcare prices | US Department of Labor, Women's Bureau, [National Database of Childcare Prices](https://www.dol.gov/agencies/wb/topics/childcare) | 2008–2022 (2022 used) | County |
+| Childcare prices | US Department of Labor, Women's Bureau, [National Database of Childcare Prices](https://www.dol.gov/agencies/wb/topics/childcare) | 2008–2022 (2022 used; latest of 2019–2021 where a county has no 2022 price) | County |
+| Childcare price index | Bureau of Labor Statistics, CPI-U day care and preschool (`CUUR0000SEEB03`), via [FRED](https://fred.stlouisfed.org); falls back to tuition, other school fees and childcare (`CUUR0000SEEB`) if FRED does not carry it | 2019–2022 annual averages | National |
 | Single-mother families (B11003) | US Census Bureau, American Community Survey, via [tidycensus](https://walker-data.com/tidycensus/) | 2018–2022 5-year | County |
 | Poverty status of families (B17010) | American Community Survey | 2018–2022 5-year | County |
 | Median family income by family type (B19126) | American Community Survey | 2018–2022 5-year | County |
@@ -424,6 +427,8 @@ The 2022 county and state tables are included in `output/`, so you can use them 
 - ~~Local minimum wages~~ (added: city, county and regional rates for July 1, 2022, averaged over each county's residents)
 - ~~A combined 0 to 100 index score with published weights and a sensitivity analysis~~ (built and tested; the score was not robust enough to post, so states are published in five conditions groups set by the sensitivity analysis, with a profile line, and counties in five relative bands; the score stays in the data files)
 - ~~State policy in the index~~ (published as a checklist of 2022 facts beside each state's group, not scored or totaled)
+- ~~Childcare prices for states missing 2022 data~~ (latest 2019–2021 price, adjusted to 2022 dollars; Arkansas, Missouri, Pennsylvania and Vermont now grouped)
+- Childcare prices for Indiana and New Mexico, which have no NDCP data: possible sources are each state's own market rate survey or cost study
 
 ---
 
