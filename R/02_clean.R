@@ -37,15 +37,48 @@ childcare_raw <- read_excel(ndcp_path, sheet = 1, na = c("", "NA", "N/A", "."))
 childcare_all <- clean_ndcp_names(childcare_raw)
 write.csv(attr(childcare_all, "name_map"), file.path(proc_dir, "ndcp_name_map.csv"), row.names = FALSE)
 
-childcare <- childcare_all |>
+# Latest price in the 2019-2022 collection cycle. Most counties have 2022 prices. Where a
+# county has none for 2022 (in 2022 data: Arkansas and Vermont last reported in 2021, Missouri
+# and Pennsylvania in 2020), its latest year from 2019-2021 is used, brought up to 2022 dollars
+# with the BLS childcare price index (01_download.R). `childcare_price_year` records the year
+# used. Indiana and New Mexico have no NDCP prices in any year and stay missing.
+earliest_year <- target_year - 3
+price_cols <- \(df) names(df)[startsWith(names(df), "price_") & !endsWith(names(df), "_flag")]
+
+cpi_raw <- readRDS(file.path(raw_dir, "fred_cpi_childcare.rds"))
+cpi_annual <- cpi_raw |>
+  mutate(year = as.integer(format(date, "%Y"))) |>
+  group_by(year) |>
+  summarise(cpi = mean(value), months = n(), .groups = "drop")
+stopifnot(all(earliest_year:target_year %in% cpi_annual$year[cpi_annual$months == 12]))
+cpi_factor <- with(cpi_annual, setNames(cpi[year == target_year] / cpi, year))
+
+childcare_years <- childcare_all |>
   mutate(
     GEOID      = str_pad(as.character(county_fips), 5, pad = "0"),
     state_code = str_sub(GEOID, 1, 2),
     study_year = as.integer(study_year),
     across(starts_with("price_") & !ends_with("_flag"), \(x) suppressWarnings(as.numeric(x)))
   ) |>
-  filter(study_year == target_year) |>
-  select(GEOID, state_code, state_abbr, county_name, study_year, starts_with("price_"))
+  filter(study_year >= earliest_year, study_year <= target_year)
+
+pcols <- price_cols(childcare_years)
+childcare <- childcare_years |>
+  filter(rowSums(!is.na(across(all_of(pcols)))) > 0) |>   # rows with at least one price
+  group_by(GEOID) |>
+  slice_max(study_year, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  mutate(
+    childcare_price_year = study_year,
+    across(all_of(pcols), \(x) x * cpi_factor[as.character(study_year)])
+  ) |>
+  select(GEOID, state_code, state_abbr, county_name, study_year, childcare_price_year, starts_with("price_"))
+
+older <- childcare |> filter(childcare_price_year < target_year) |> count(state_abbr, childcare_price_year)
+if (nrow(older) > 0) {
+  message("Counties using prices from before ", target_year, ", adjusted to ", target_year, " dollars:")
+  print(older, n = Inf)
+}
 
 # Connecticut: town crosswalk from old counties to 2022 planning regions (see utils_connecticut.R)
 ct_towns <- readRDS(file.path(raw_dir, "acs5_ct_towns_2021_2022.rds"))

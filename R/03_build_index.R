@@ -58,7 +58,7 @@ if (length(missing_cols) > 0) {
 
 # ---- Join --------------------------------------------------------------------
 index_base <- acs |>
-  left_join(select(childcare, GEOID, starts_with("price_")), by = "GEOID") |>
+  left_join(select(childcare, GEOID, childcare_price_year, starts_with("price_")), by = "GEOID") |>
   left_join(select(minwage, state, no_state_minimum), by = "state") |>
   # County minimum wage: state rate adjusted for regional, county and city rates (utils_minwage.R)
   left_join(minwage_county, by = "GEOID") |>
@@ -229,6 +229,14 @@ state_summary <- index |>
     minwage_county_weighted    = weighted.mean(effective_minwage, single_mom_kids_under_18E, na.rm = TRUE),
     local_minwage_share        = weighted.mean(local_minwage_share, single_mom_kids_under_18E, na.rm = TRUE),
     effective_minwage          = first(state_minwage_effective),   # the state's own rate
+    # Year of the childcare prices used ("2022", or e.g. "2020" when adjusted to 2022 dollars,
+    # or "2020-2022" when the state's counties differ); missing when the state has no prices
+    childcare_price_year       = {
+      yrs <- sort(unique(round(childcare_price_year[!is.na(childcare_price_year)])))
+      if (length(yrs) == 0) NA_character_
+      else if (length(yrs) == 1) as.character(yrs)
+      else paste0(min(yrs), "-", max(yrs))
+    },
     .groups = "drop"
   ) |>
   arrange(desc(childcare_share_center_infant))

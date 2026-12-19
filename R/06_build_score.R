@@ -63,7 +63,7 @@ index_state  <- read.csv(file.path(out_dir, "index_state_2022.csv"))
 budget_state <- read.csv(file.path(out_dir, "budget_state_2022.csv"))
 
 states <- index_state |>
-  select(state, state_name, single_mom_families, pov_rate_single_mom) |>
+  select(state, state_name, single_mom_families, pov_rate_single_mom, childcare_price_year) |>
   left_join(select(budget_state, state, budget_share_blended, wage_needed_to_minwage), by = "state")
 
 scored <- complete.cases(states[, names(measures)])
@@ -74,8 +74,10 @@ st$smi_rank  <- rank(-st$smi_score, ties.method = "min")   # 1 = easiest conditi
 
 score_state <- states |>
   left_join(select(st, state, starts_with("scaled_"), smi_score, smi_rank), by = "state") |>
-  mutate(score_note = if_else(is.na(smi_score),
-                              "Not scored: no childcare prices for the state, so no budget", "")) |>
+  mutate(score_note = case_when(
+    !is.na(smi_score)            ~ "",
+    is.na(childcare_price_year)  ~ "Not scored: no childcare prices for the state, so no budget",
+    TRUE                         ~ "Not scored: a measure is missing for the state")) |>
   arrange(smi_rank)
 
 # ---- Sensitivity (states) -------------------------------------------------------
@@ -204,8 +206,18 @@ checklist <- policy |>
 
 state_profile <- score_state |>
   select(state, state_name, conditions_group, profile,
-         budget_share_blended, wage_needed_to_minwage, pov_rate_single_mom) |>
-  mutate(profile = coalesce(profile, "Not grouped: no childcare prices for the state, so no budget"),
+         budget_share_blended, wage_needed_to_minwage, pov_rate_single_mom, childcare_price_year) |>
+  mutate(profile = coalesce(profile, if_else(is.na(childcare_price_year),
+                                              "Not grouped: no childcare prices for the state, so no budget",
+                                              "Not grouped: no basic-needs budget for the state")),
+         # Say so when a grouped state's budget rests on childcare prices from before 2022
+         profile = case_when(
+           conditions_group == "Not grouped" | is.na(childcare_price_year) |
+             childcare_price_year == "2022" ~ profile,
+           grepl("-", childcare_price_year) ~ paste0(profile, " Childcare prices for some counties are from before 2022 (",
+                                                     childcare_price_year, "), adjusted to 2022 dollars."),
+           TRUE ~ paste0(profile, " Childcare prices are from ", childcare_price_year,
+                         ", adjusted to 2022 dollars.")),
          conditions_group = factor(conditions_group, levels = c(group_levels, "Not grouped"))) |>
   left_join(checklist, by = "state") |>
   arrange(conditions_group, state_name)

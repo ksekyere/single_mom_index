@@ -198,6 +198,25 @@ if (!file.exists(minwage_file)) {
   saveRDS(list(state = state_mw, federal = federal_mw, states = states), minwage_file)
 }
 
+# ---- Childcare price index (FRED, from the Bureau of Labor Statistics) -------
+# Used to bring childcare prices from 2019-2021 up to 2022 dollars for counties whose latest
+# NDCP price is older than 2022 (02_clean.R). Day care and preschool (CUUR0000SEEB03) if FRED
+# carries it; otherwise the broader tuition, other school fees and childcare index (CUUR0000SEEB).
+cpi_file <- file.path(raw_dir, "fred_cpi_childcare.rds")
+if (!file.exists(cpi_file)) {
+  cpi <- NULL
+  for (sid in c("CUUR0000SEEB03", "CUUR0000SEEB")) {
+    cpi <- tryCatch(fredr(series_id = sid,
+                          observation_start = as.Date("2015-01-01"),
+                          observation_end   = as.Date("2022-12-01")),
+                    error = function(e) NULL)
+    if (!is.null(cpi) && nrow(cpi) > 0) break
+  }
+  if (is.null(cpi) || nrow(cpi) == 0) stop("Could not download a childcare price index from FRED.")
+  message("Childcare price index: ", unique(cpi$series_id))
+  saveRDS(cpi, cpi_file)
+}
+
 # ---- City and county populations, to weight local minimum wages --------------
 # Census Bureau subcounty estimates, Vintage 2022 (July 1, 2022 populations of incorporated
 # places, split by county, and of counties). No API key needed.
