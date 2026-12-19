@@ -62,11 +62,31 @@ band_of <- function(score) cut(score, breaks = c(-Inf, 20, 40, 60, 80, Inf), rig
 index_state  <- read.csv(file.path(out_dir, "index_state_2022.csv"))
 budget_state <- read.csv(file.path(out_dir, "budget_state_2022.csv"))
 
+# Childcare price coverage: the share of a state's single-mother families who live in counties
+# with a childcare price. A state is scored and grouped only when prices cover at least
+# `min_coverage` of them; otherwise its budget rests on a few counties that may not represent
+# the state (in 2022 data, Missouri: 7 of 115 counties, 58% of single-mother families).
+min_coverage <- 0.75
+coverage <- read.csv(file.path(out_dir, "index_county_2022.csv")) |>
+  group_by(state) |>
+  summarise(
+    counties_total            = n(),
+    counties_priced           = sum(!is.na(price_center_infant)),
+    childcare_family_coverage = sum(single_mom_kids_under_18E[!is.na(price_center_infant)], na.rm = TRUE) /
+                                sum(single_mom_kids_under_18E, na.rm = TRUE),
+    .groups = "drop")
+
 states <- index_state |>
   select(state, state_name, single_mom_families, pov_rate_single_mom, childcare_price_year) |>
-  left_join(select(budget_state, state, budget_share_blended, wage_needed_to_minwage), by = "state")
+  left_join(select(budget_state, state, budget_share_blended, wage_needed_to_minwage), by = "state") |>
+  left_join(coverage, by = "state")
 
-scored <- complete.cases(states[, names(measures)])
+low_coverage <- !is.na(states$childcare_family_coverage) &
+  states$childcare_family_coverage > 0 & states$childcare_family_coverage < min_coverage
+coverage_note <- function(d) sprintf("childcare prices cover only %d%% of single-mother families (%d of %d counties)",
+                                     round(100 * d$childcare_family_coverage), d$counties_priced, d$counties_total)
+
+scored <- complete.cases(states[, names(measures)]) & !low_coverage
 st <- states[scored, ]
 for (m in names(measures)) st[[paste0("scaled_", measures[[m]])]] <- round(scale_measure(st[[m]]), 1)
 st$smi_score <- round(score_places(st), 1)
@@ -77,6 +97,8 @@ score_state <- states |>
   mutate(score_note = case_when(
     !is.na(smi_score)            ~ "",
     is.na(childcare_price_year)  ~ "Not scored: no childcare prices for the state, so no budget",
+    !is.na(childcare_family_coverage) & childcare_family_coverage < min_coverage ~
+      paste0("Not scored: ", coverage_note(pick(childcare_family_coverage, counties_priced, counties_total))),
     TRUE                         ~ "Not scored: a measure is missing for the state")) |>
   arrange(smi_rank)
 
@@ -206,10 +228,14 @@ checklist <- policy |>
 
 state_profile <- score_state |>
   select(state, state_name, conditions_group, profile,
-         budget_share_blended, wage_needed_to_minwage, pov_rate_single_mom, childcare_price_year) |>
-  mutate(profile = coalesce(profile, if_else(is.na(childcare_price_year),
-                                              "Not grouped: no childcare prices for the state, so no budget",
-                                              "Not grouped: no basic-needs budget for the state")),
+         budget_share_blended, wage_needed_to_minwage, pov_rate_single_mom, childcare_price_year,
+         childcare_family_coverage, counties_priced, counties_total) |>
+  mutate(childcare_family_coverage = round(childcare_family_coverage, 3)) |>
+  mutate(profile = coalesce(profile, case_when(
+           is.na(childcare_price_year) ~ "Not grouped: no childcare prices for the state, so no budget",
+           !is.na(childcare_family_coverage) & childcare_family_coverage < min_coverage ~
+             paste0("Not grouped: ", coverage_note(pick(childcare_family_coverage, counties_priced, counties_total)), "."),
+           TRUE ~ "Not grouped: no basic-needs budget for the state")),
          # Say so when a grouped state's budget rests on childcare prices from before 2022
          profile = case_when(
            conditions_group == "Not grouped" | is.na(childcare_price_year) |

@@ -198,22 +198,60 @@ if (!file.exists(minwage_file)) {
   saveRDS(list(state = state_mw, federal = federal_mw, states = states), minwage_file)
 }
 
-# ---- Childcare price index (FRED, from the Bureau of Labor Statistics) -------
+# ---- Childcare price index (Bureau of Labor Statistics) ----------------------
 # Used to bring childcare prices from 2019-2021 up to 2022 dollars for counties whose latest
-# NDCP price is older than 2022 (02_clean.R). Day care and preschool (CUUR0000SEEB03) if FRED
-# carries it; otherwise the broader tuition, other school fees and childcare index (CUUR0000SEEB).
+# NDCP price is older than 2022 (02_clean.R). Tries, in order: day care and preschool
+# (CUUR0000SEEB03) from FRED, the same series from the BLS public API (no key needed), and
+# only then the broader tuition, other school fees and childcare index (CUUR0000SEEB) from FRED.
+# Each failed attempt prints its reason.
 cpi_file <- file.path(raw_dir, "fred_cpi_childcare.rds")
 if (!file.exists(cpi_file)) {
-  cpi <- NULL
-  for (sid in c("CUUR0000SEEB03", "CUUR0000SEEB")) {
-    cpi <- tryCatch(fredr(series_id = sid,
-                          observation_start = as.Date("2015-01-01"),
-                          observation_end   = as.Date("2022-12-01")),
-                    error = function(e) NULL)
-    if (!is.null(cpi) && nrow(cpi) > 0) break
+  from_fred <- function(sid) {
+    fredr(series_id = sid,
+          observation_start = as.Date("2015-01-01"),
+          observation_end   = as.Date("2022-12-01")) |>
+      transmute(date, series_id, value)
   }
-  if (is.null(cpi) || nrow(cpi) == 0) stop("Could not download a childcare price index from FRED.")
-  message("Childcare price index: ", unique(cpi$series_id))
+  from_bls <- function(sid) {
+    # The year range has to be sent as a POST request; a plain GET returns only the latest years
+    r <- httr::POST("https://api.bls.gov/publicAPI/v1/timeseries/data/",
+                    body = list(seriesid = list(sid), startyear = "2015", endyear = "2022"),
+                    encode = "json")
+    res <- jsonlite::fromJSON(httr::content(r, as = "text", encoding = "UTF-8"))
+    if (!identical(res$status, "REQUEST_SUCCEEDED")) stop(paste(unlist(res$message), collapse = " "))
+    d <- res$Results$series$data[[1]]
+    d <- d[grepl("^M(0[1-9]|1[0-2])$", d$period), ]
+    # BLS marks months it could not collect with "-": keep them as missing, without a warning
+    data.frame(date = as.Date(paste0(d$year, "-", substr(d$period, 2, 3), "-01")),
+               series_id = sid, value = suppressWarnings(as.numeric(d$value)))
+  }
+  # A download only counts if it covers the years 02_clean.R needs
+  covers_years <- function(d) {
+    ok <- d[!is.na(d$value), ]
+    all(2019:2022 %in% as.integer(format(ok$date, "%Y")))
+  }
+  # The exact series first (FRED, then BLS); the broader index, which includes college
+  # tuition, only as a last resort
+  attempts <- list(
+    list(src = "FRED", sid = "CUUR0000SEEB03", fn = from_fred),
+    list(src = "BLS",  sid = "CUUR0000SEEB03", fn = from_bls),
+    list(src = "FRED", sid = "CUUR0000SEEB",   fn = from_fred)
+  )
+  cpi <- NULL
+  for (a in attempts) {
+    cpi <- tryCatch(a$fn(a$sid), error = function(e) {
+      message(a$src, " ", a$sid, " failed: ", conditionMessage(e)); NULL
+    })
+    if (!is.null(cpi) && nrow(cpi) > 0 && !covers_years(cpi)) {
+      message(a$src, " ", a$sid, " failed: the download does not cover 2019-2022")
+      cpi <- NULL
+    }
+    if (!is.null(cpi) && nrow(cpi) > 0) {
+      message("Childcare price index: ", a$sid, " from ", a$src)
+      break
+    }
+  }
+  if (is.null(cpi) || nrow(cpi) == 0) stop("Could not download a childcare price index (see the messages above).")
   saveRDS(cpi, cpi_file)
 }
 
