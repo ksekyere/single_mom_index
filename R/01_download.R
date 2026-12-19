@@ -201,8 +201,8 @@ if (!file.exists(minwage_file)) {
 # ---- Childcare price index (Bureau of Labor Statistics) ----------------------
 # Used to bring childcare prices from 2019-2021 up to 2022 dollars for counties whose latest
 # NDCP price is older than 2022 (02_clean.R). Tries, in order: day care and preschool
-# (CUUR0000SEEB03) and the broader tuition, other school fees and childcare index (CUUR0000SEEB)
-# from FRED, then day care and preschool straight from the BLS public API (no key needed).
+# (CUUR0000SEEB03) from FRED, the same series from the BLS public API (no key needed), and
+# only then the broader tuition, other school fees and childcare index (CUUR0000SEEB) from FRED.
 # Each failed attempt prints its reason.
 cpi_file <- file.path(raw_dir, "fred_cpi_childcare.rds")
 if (!file.exists(cpi_file)) {
@@ -230,10 +230,12 @@ if (!file.exists(cpi_file)) {
     ok <- d[!is.na(d$value), ]
     all(2019:2022 %in% as.integer(format(ok$date, "%Y")))
   }
+  # The exact series first (FRED, then BLS); the broader index, which includes college
+  # tuition, only as a last resort
   attempts <- list(
     list(src = "FRED", sid = "CUUR0000SEEB03", fn = from_fred),
-    list(src = "FRED", sid = "CUUR0000SEEB",   fn = from_fred),
-    list(src = "BLS",  sid = "CUUR0000SEEB03", fn = from_bls)
+    list(src = "BLS",  sid = "CUUR0000SEEB03", fn = from_bls),
+    list(src = "FRED", sid = "CUUR0000SEEB",   fn = from_fred)
   )
   cpi <- NULL
   for (a in attempts) {
