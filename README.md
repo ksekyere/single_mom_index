@@ -12,7 +12,7 @@ The Single Mom Index combines public data on childcare prices, rents, earnings, 
 
 All measures are calculated for each US county for 2022.
 
-**Childcare price year.** Childcare prices are the National Database of Childcare Prices (NDCP) figures for 2022. Where a county has no 2022 price, the latest price from 2019–2021 (the same collection cycle) is used, brought up to 2022 dollars with the Bureau of Labor Statistics consumer price index for day care and preschool (annual averages, via FRED). In the 2022 data this fills Arkansas and Vermont (last reported 2021) and Missouri and Pennsylvania (last reported 2020). The column `childcare_price_year` records the year used for each county, and each state's profile line says when its prices are from before 2022. Indiana and New Mexico have no NDCP prices in any year and remain without a budget. Adjusting with a national price index assumes prices in these states rose at the national rate; a state's own market rate survey may differ.
+**Childcare price year.** Childcare prices are the National Database of Childcare Prices (NDCP) figures for 2022. Where a county has no 2022 price, the latest price from 2019–2021 (the same collection cycle) is used, brought up to 2022 dollars with the Bureau of Labor Statistics consumer price index for day care and preschool (annual averages of the months published, via FRED or the BLS public API; BLS left some months blank, as in 2020). In the 2022 data this fills Arkansas and Vermont (last reported 2021) and Missouri and Pennsylvania (last reported 2020). The column `childcare_price_year` records the year used for each county, and each state's profile line says when its prices are from before 2022. Indiana and New Mexico have no NDCP prices in any year and remain without a budget. Adjusting with a national price index assumes prices in these states rose at the national rate; a state's own market rate survey may differ.
 
 | Measure | Column | Definition |
 |---|---|---|
@@ -224,7 +224,7 @@ Summaries and maps should treat `low` counties with caution (for example, hatch 
 | Data | Source | Years | Geography |
 |---|---|---|---|
 | Childcare prices | US Department of Labor, Women's Bureau, [National Database of Childcare Prices](https://www.dol.gov/agencies/wb/topics/childcare) | 2008–2022 (2022 used; latest of 2019–2021 where a county has no 2022 price) | County |
-| Childcare price index | Bureau of Labor Statistics, CPI-U day care and preschool (`CUUR0000SEEB03`), via [FRED](https://fred.stlouisfed.org); falls back to tuition, other school fees and childcare (`CUUR0000SEEB`) if FRED does not carry it | 2019–2022 annual averages | National |
+| Childcare price index | Bureau of Labor Statistics, CPI-U day care and preschool (`CUUR0000SEEB03`), via [FRED](https://fred.stlouisfed.org), or the broader tuition, other school fees and childcare index (`CUUR0000SEEB`); otherwise from the [BLS public API](https://www.bls.gov/developers/) | 2019–2022 annual averages | National |
 | Single-mother families (B11003) | US Census Bureau, American Community Survey, via [tidycensus](https://walker-data.com/tidycensus/) | 2018–2022 5-year | County |
 | Poverty status of families (B17010) | American Community Survey | 2018–2022 5-year | County |
 | Median family income by family type (B19126) | American Community Survey | 2018–2022 5-year | County |

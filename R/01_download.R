@@ -218,8 +218,9 @@ if (!file.exists(cpi_file)) {
     if (!identical(res$status, "REQUEST_SUCCEEDED")) stop(paste(res$message, collapse = " "))
     d <- res$Results$series$data[[1]]
     d <- d[grepl("^M(0[1-9]|1[0-2])$", d$period), ]
+    # BLS marks months it could not collect with "-": keep them as missing, without a warning
     data.frame(date = as.Date(paste0(d$year, "-", substr(d$period, 2, 3), "-01")),
-               series_id = sid, value = as.numeric(d$value))
+               series_id = sid, value = suppressWarnings(as.numeric(d$value)))
   }
   attempts <- list(
     list(src = "FRED", sid = "CUUR0000SEEB03", fn = from_fred),

@@ -46,11 +46,18 @@ earliest_year <- target_year - 3
 price_cols <- \(df) names(df)[startsWith(names(df), "price_") & !endsWith(names(df), "_flag")]
 
 cpi_raw <- readRDS(file.path(raw_dir, "fred_cpi_childcare.rds"))
+# Annual average of the months with a value (BLS leaves some months blank, as in 2020 when
+# collection was suspended); each year needs at least 9 of 12 months
 cpi_annual <- cpi_raw |>
+  filter(!is.na(value)) |>
   mutate(year = as.integer(format(date, "%Y"))) |>
   group_by(year) |>
   summarise(cpi = mean(value), months = n(), .groups = "drop")
-stopifnot(all(earliest_year:target_year %in% cpi_annual$year[cpi_annual$months == 12]))
+print(as.data.frame(filter(cpi_annual, year >= earliest_year, year <= target_year)))
+cpi_ok <- cpi_annual$year[cpi_annual$months >= 9]
+if (!all(earliest_year:target_year %in% cpi_ok))
+  stop("The childcare price index has fewer than 9 months with values in: ",
+       paste(setdiff(earliest_year:target_year, cpi_ok), collapse = ", "))
 cpi_factor <- with(cpi_annual, setNames(cpi[year == target_year] / cpi, year))
 
 childcare_years <- childcare_all |>
